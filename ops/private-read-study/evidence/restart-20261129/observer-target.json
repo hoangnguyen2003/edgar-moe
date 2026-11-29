@@ -1,0 +1,18 @@
+{
+  "database_credentials_in_observer": false,
+  "declared_trace_expiry": "2026-12-06T00:00:00Z",
+  "delivery_mode": "cloudflare",
+  "expires_at": "2026-12-06T20:00:00+00:00",
+  "host_sha256": "a16770d6cc1314aeeadbbf8673fc71bd5b8c9c21b05260cf02c438f9ecf78378",
+  "issue": 290,
+  "measurement_samples": 0,
+  "platform_protection_verified": true,
+  "policy_sha256": "9a6dfb4b953dafcca058ba376fb61e1de5ac8159de5ca0a583ff2db030453c4d",
+  "prewindow_refusal_verified": true,
+  "prewindow_trace_verified": true,
+  "reader_expiry_matches_window": true,
+  "reader_select_only": true,
+  "setup_http_requests": 3,
+  "starts_at": "2026-11-29T20:00:00+00:00",
+  "status": "passed"
+}

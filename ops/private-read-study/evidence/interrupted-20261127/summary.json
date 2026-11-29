@@ -1,0 +1,53 @@
+{
+  "actual_http_attempts": 22,
+  "application_requests_this_audit": 0,
+  "captured_at": "2026-11-29T16:10:18.405078+00:00",
+  "cron_active": false,
+  "cron_stop_run_id": 46282484534,
+  "database_pair_counts": {
+    "provider_idle_to_active_across_read_pair": 11
+  },
+  "degraded_observation_pairs": 1,
+  "duplicate_slots": {},
+  "edge_cache_counts": {
+    "BYPASS": 22
+  },
+  "expected_pairs": 168,
+  "expires_at": "2026-12-04T20:00:00+00:00",
+  "first_pair_started_at": "2026-11-27T20:18:14.900625+00:00",
+  "http_or_contract_errors": 0,
+  "issue": 290,
+  "last_pair_started_at": "2026-11-28T06:18:18.270928+00:00",
+  "last_run_id": 46115948158,
+  "observed_pairs": 11,
+  "optional_trace_refusal": "trace_temporarily_unavailable",
+  "platform_counts": {
+    "unobserved": 1,
+    "warm": 21
+  },
+  "platform_trace_status_counts": {
+    "passed": 21,
+    "refused": 1
+  },
+  "retained_hash_verified_receipts": 11,
+  "run_ids": [
+    46062665840,
+    46069370559,
+    46075769458,
+    46081693874,
+    46087129094,
+    46092389888,
+    46097370181,
+    46102170728,
+    46106877824,
+    46111461937,
+    46115948158
+  ],
+  "starts_at": "2026-11-27T20:00:00+00:00",
+  "status": "incomplete",
+  "workflow_conclusion_counts": {
+    "failure": 1,
+    "success": 10
+  },
+  "workflow_disabled": true
+}

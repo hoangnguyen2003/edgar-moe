@@ -1,12 +1,16 @@
 # Separate personal-portfolio hosted read study (#290)
 
-The new signed observation window runs from **November 27 at 20:00 UTC**
-through **December 4 at 20:00 UTC**. The dedicated Worker was verified with
-hourly Cron active and the first observation is scheduled for November 27 at
-20:17 UTC. The protected Hobby preview uses a newly verified SELECT-only
-reader that expires at the end of this window. Setup captured four native
-query paths, 15 redacted query plans and a pre-start HTTP trace. Those setup
-requests contribute zero measurement samples. [Activation run](https://github.com/hoangnguyen2003/edgar-moe/actions/runs/46038925028) · [Setup evidence](evidence/restart-20261127/)
+The replacement setup binds **November 29 at 20:00 UTC** through
+**December 6 at 20:00 UTC** to a new protected Hobby preview and SELECT-only
+reader. Setup verified four native query paths, 15 redacted query plans
+and a pre-start trace. Those requests contribute zero measurement samples.
+[Replacement setup evidence](evidence/restart-20261129/)
+
+The November 27 study stopped after 11 of 168 pairs. All 22 HTTP reads
+passed. One provider trace was unavailable, and the correlation command
+returned a failure after writing a valid degraded receipt. GitHub disabled
+the observer and the dedicated Worker Cron was removed. The replacement
+counts only the pairs in its own window. [Interrupted-window summary](evidence/interrupted-20261127/summary.json) · [Failed run](https://github.com/hoangnguyen2003/edgar-moe/actions/runs/46115948158) · [Cron shutdown](https://github.com/hoangnguyen2003/edgar-moe/actions/runs/46282484534)
 
 The 24-hour delivery pilot closed with 24 confirmed slots and zero duplicates
 or missing slots. Its finalizer verified Cron removal and then disabled
