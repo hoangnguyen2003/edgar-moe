@@ -43,6 +43,7 @@ TIMINGS = {
 }
 MAX_BODY = 262144
 TRANSIENT_TRACE_REASONS = {"trace_not_ready", "trace_temporarily_unavailable"}
+TRACE_CONTINUATION_REASONS = TRANSIENT_TRACE_REASONS | {"trace_credential_expired"}
 
 
 class Refusal(ValueError):
@@ -123,6 +124,7 @@ class ProviderTrace:
     team_id: str = field(repr=False)
     project_id: str = field(repr=False)
     deployment_id: str = field(repr=False)
+    expires_at: datetime | None = None
 
     @classmethod
     def load(cls, env: dict[str, str]) -> ProviderTrace:
@@ -139,7 +141,11 @@ class ProviderTrace:
                 or not values[4].startswith("dpl_")
             ):
                 raise ValueError()
-            return cls(*values)
+            expiry = env.get("STUDY_TRACE_EXPIRES_AT")
+            expires_at = datetime.fromisoformat(expiry.replace("Z", "+00:00")) if expiry else None
+            if expires_at is not None and expires_at.utcoffset() != timedelta(0):
+                raise ValueError()
+            return cls(*values, expires_at=expires_at)
         except Exception:
             raise Refusal("trace_configuration_refused") from None
 
@@ -149,6 +155,8 @@ class ProviderTrace:
         parsed = urlsplit(url)
         if parsed.scheme != "https" or parsed.hostname != "api.vercel.com":
             raise Refusal("trace_destination_refused")
+        if self.expires_at is not None and datetime.now(UTC) >= self.expires_at:
+            raise Refusal("trace_credential_expired")
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
         req = urllib.request.Request(
             url,
@@ -606,23 +614,34 @@ def observe(
             raise Refusal(str(error)) from None
     slot = int((now - config.starts_at).total_seconds() // 3600)
     route = ROUTES[slot % len(ROUTES)]
-    cookie = trace.session_cookie(config.origin) if trace else None
+    cookie = None
+    session_failure = None
+    if trace:
+        try:
+            cookie = trace.session_cookie(config.origin)
+        except Refusal as error:
+            if not scheduled_at or str(error) not in TRACE_CONTINUATION_REASONS:
+                raise
+            session_failure = str(error)
     if scheduled_at and datetime.now(UTC) >= deadline:
         raise Refusal("study_observation_slot_refused")
-    first = request(config, route, trace_cookie=cookie) if trace else request(config, route)
+    first = request(config, route, trace_cookie=cookie) if cookie else request(config, route)
     first["phase"] = "first"
     samples = [first]
     if first["status"] == "passed":
         time.sleep(30)
         if datetime.now(UTC) < deadline:
             paired = (
-                request(config, route, trace_cookie=cookie) if trace else request(config, route)
+                request(config, route, trace_cookie=cookie) if cookie else request(config, route)
             )
             paired["phase"] = "paired"
             samples.append(paired)
     if trace:
         for sample in samples:
             request_id = sample.pop("_provider_request_id", "")
+            if session_failure is not None:
+                sample["provider_trace"] = {"status": "refused", "reason": session_failure}
+                continue
             try:
                 evidence = trace.capture(request_id, route)
                 sample["provider_trace"] = evidence
@@ -671,7 +690,10 @@ def collection_may_continue(report: dict[str, Any]) -> bool:
             return False
         if trace.get("status") == "passed":
             continue
-        if trace.get("status") != "refused" or trace.get("reason") not in TRANSIENT_TRACE_REASONS:
+        if (
+            trace.get("status") != "refused"
+            or trace.get("reason") not in TRACE_CONTINUATION_REASONS
+        ):
             return False
     return True
 

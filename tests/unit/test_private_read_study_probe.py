@@ -209,6 +209,7 @@ def test_signed_hour_cannot_be_spent_in_the_next_slot(monkeypatch):
     [
         (True, "trace_temporarily_unavailable", "passed", 2, 0),
         (True, "trace_not_ready", "passed", 2, 0),
+        (True, "trace_credential_expired", "passed", 2, 0),
         (False, "trace_temporarily_unavailable", "passed", 2, 1),
         (True, "trace_api_refused", "passed", 2, 1),
         (True, "trace_request_identity_refused", "passed", 2, 1),
@@ -216,7 +217,7 @@ def test_signed_hour_cannot_be_spent_in_the_next_slot(monkeypatch):
         (True, "trace_temporarily_unavailable", "passed", 1, 1),
     ],
 )
-def test_signed_observer_continues_only_after_transient_metadata_loss(
+def test_signed_observer_continues_only_after_bounded_metadata_loss(
     tmp_path, monkeypatch, capsys, signed, reason, http_status, pair_size, exit_code
 ):
     report = {

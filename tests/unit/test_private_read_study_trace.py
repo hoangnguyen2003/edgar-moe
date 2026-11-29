@@ -9,6 +9,7 @@ import json
 import ssl
 import sys
 import urllib.error
+from datetime import UTC, datetime, timedelta
 from email.message import Message
 
 import pytest
@@ -297,8 +298,6 @@ def test_redirected_and_large_provider_bodies_cannot_escape(monkeypatch):
 
 
 def test_trace_session_failure_prevents_any_application_request(monkeypatch):
-    from datetime import UTC, datetime, timedelta
-
     def refuse(*args):
         raise probe.Refusal("trace_api_refused")
 
@@ -318,9 +317,75 @@ def test_trace_session_failure_prevents_any_application_request(monkeypatch):
         probe.observe(config, trace=target())
 
 
-def test_failed_trace_retains_reads_but_discards_private_request_ids(monkeypatch):
-    from datetime import UTC, datetime, timedelta
+@pytest.mark.parametrize("reason", ["trace_temporarily_unavailable", "trace_credential_expired"])
+def test_signed_pair_retains_reads_when_optional_session_is_unavailable(monkeypatch, reason):
+    now = datetime(2026, 11, 29, 20, 18, tzinfo=UTC)
+    start = now.replace(minute=0)
+    config = probe.Configuration(
+        "https://fixture.vercel.app",
+        "b" * 64,
+        "bypass",
+        "a" * 64,
+        "b" * 64,
+        start,
+        start + timedelta(days=7),
+    )
+    calls = []
 
+    def refuse(*args):
+        calls.append("session")
+        raise probe.Refusal(reason)
+
+    def request(config, route, *, trace_cookie=None):
+        calls.append("read")
+        assert trace_cookie is None
+        return {"status": "passed", "platform_start_type": "unobserved"}
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return now
+
+    monkeypatch.setattr(probe, "datetime", Clock)
+    monkeypatch.setattr(probe.time, "sleep", lambda *a: None)
+    monkeypatch.setattr(probe, "request", request)
+    monkeypatch.setattr(probe.ProviderTrace, "session_cookie", refuse)
+    monkeypatch.setattr(
+        probe.ProviderTrace, "capture", lambda *a: pytest.fail("Unexpected metadata lookup")
+    )
+
+    report = probe.observe(config, trace=target(), scheduled_at="2026-11-29T20:17:00.000Z")
+    assert calls == ["session", "read", "read"]
+    assert report["status"] == "degraded"
+    assert all(s["platform_start_type"] == "unobserved" for s in report["samples"])
+    assert all(
+        s["provider_trace"] == {"status": "refused", "reason": reason} for s in report["samples"]
+    )
+    assert probe.collection_may_continue(report)
+
+
+def test_declared_trace_expiry_prevents_any_provider_request(monkeypatch):
+    t = target()
+    expired = "2026-11-06T00:00:00Z"
+    provider = probe.ProviderTrace.load(
+        {
+            "STUDY_TRACE_TOKEN": t.token,
+            "STUDY_TRACE_USER_ID": t.user_id,
+            "STUDY_TRACE_TEAM_ID": t.team_id,
+            "STUDY_TRACE_PROJECT_ID": t.project_id,
+            "STUDY_TRACE_DEPLOYMENT_ID": t.deployment_id,
+            "STUDY_TRACE_EXPIRES_AT": expired,
+        }
+    )
+    monkeypatch.setattr(
+        probe.urllib.request, "build_opener", lambda *a: pytest.fail("Unexpected provider request")
+    )
+
+    with pytest.raises(probe.Refusal, match="trace_credential_expired"):
+        provider.session_cookie("https://fixture.vercel.app")
+
+
+def test_failed_trace_retains_reads_but_discards_private_request_ids(monkeypatch):
     calls = []
 
     def request(config, route, *, trace_cookie=None):

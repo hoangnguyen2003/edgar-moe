@@ -308,7 +308,12 @@ Coverage and metadata quality require review after seven real days; no alert
 threshold is invented for small tail samples. Bootstrap cache state is not
 separately emitted, so preparation timing is retained without inferring cache
 state from its duration. The dedicated Neon metadata key has no native expiry;
-revoke it after the study. The scoped Vercel token has its owner-set expiry.
+revoke it after the study. Set `STUDY_TRACE_EXPIRES_AT` in the hosted study environment to the
+scoped Vercel token's reviewed UTC expiration when it is known. After that
+time the signed observer skips trace requests, retains valid HTTP and Neon
+evidence, and marks platform startup as unobserved. A temporary provider
+session error follows the same evidence path. Authentication and identity
+refusals outside those cases still stop collection.
 
 ## November 9 interrupted collection
 
