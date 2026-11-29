@@ -81,6 +81,7 @@ jobs:
         continue-on-error: true
         env:
           STUDY_TRACE_ENABLED: "true"
+          STUDY_TRACE_EXPIRES_AT: ${{ vars.STUDY_TRACE_EXPIRES_AT }}
           STUDY_TRACE_TOKEN: ${{ secrets.STUDY_TRACE_TOKEN }}
           STUDY_TRACE_USER_ID: ${{ secrets.STUDY_TRACE_USER_ID }}
           STUDY_TRACE_TEAM_ID: ${{ secrets.STUDY_TRACE_TEAM_ID }}

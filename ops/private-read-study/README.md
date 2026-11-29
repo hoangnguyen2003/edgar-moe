@@ -1,12 +1,16 @@
 # Separate personal-portfolio hosted read study (#290)
 
-The new signed observation window runs from **November 27 at 20:00 UTC**
-through **December 4 at 20:00 UTC**. The dedicated Worker was verified with
-hourly Cron active and the first observation is scheduled for November 27 at
-20:17 UTC. The protected Hobby preview uses a newly verified SELECT-only
-reader that expires at the end of this window. Setup captured four native
-query paths, 15 redacted query plans and a pre-start HTTP trace. Those setup
-requests contribute zero measurement samples. [Activation run](https://github.com/hoangnguyen2003/edgar-moe/actions/runs/46038925028) · [Setup evidence](evidence/restart-20261127/)
+The replacement setup binds **November 29 at 20:00 UTC** through
+**December 6 at 20:00 UTC** to a new protected Hobby preview and SELECT-only
+reader. Setup verified four native query paths, 15 redacted query plans
+and a pre-start trace. Those requests contribute zero measurement samples.
+[Replacement setup evidence](evidence/restart-20261129/)
+
+The November 27 study stopped after 11 of 168 pairs. All 22 HTTP reads
+passed. One provider trace was unavailable, and the correlation command
+returned a failure after writing a valid degraded receipt. GitHub disabled
+the observer and the dedicated Worker Cron was removed. The replacement
+counts only the pairs in its own window. [Interrupted-window summary](evidence/interrupted-20261127/summary.json) · [Failed run](https://github.com/hoangnguyen2003/edgar-moe/actions/runs/46115948158) · [Cron shutdown](https://github.com/hoangnguyen2003/edgar-moe/actions/runs/46282484534)
 
 The 24-hour delivery pilot closed with 24 confirmed slots and zero duplicates
 or missing slots. Its finalizer verified Cron removal and then disabled
@@ -308,7 +312,12 @@ Coverage and metadata quality require review after seven real days; no alert
 threshold is invented for small tail samples. Bootstrap cache state is not
 separately emitted, so preparation timing is retained without inferring cache
 state from its duration. The dedicated Neon metadata key has no native expiry;
-revoke it after the study. The scoped Vercel token has its owner-set expiry.
+revoke it after the study. Set `STUDY_TRACE_EXPIRES_AT` in the hosted study environment to the
+scoped Vercel token's reviewed UTC expiration when it is known. After that
+time the signed observer skips trace requests, retains valid HTTP and Neon
+evidence, and marks platform startup as unobserved. A temporary provider
+session error follows the same evidence path. Authentication and identity
+refusals outside those cases still stop collection.
 
 ## November 9 interrupted collection
 
