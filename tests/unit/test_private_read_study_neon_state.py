@@ -176,3 +176,35 @@ def test_correlation_discards_unrecognized_provider_payload_fields():
     before["provider-extra"] = "sentinel-private"
     after["provider-extra"] = "sentinel-private"
     assert "sentinel" not in json.dumps(neon.annotate(observation, before, after))
+
+
+@pytest.mark.parametrize("wrong_endpoint", [False, True])
+def test_cli_preserves_a_degraded_pair_and_refuses_invalid_correlation(
+    tmp_path, monkeypatch, wrong_endpoint
+):
+    observation, before, after = states()
+    observation["status"] = "degraded"
+    observation["samples"][1]["platform_start_type"] = "unobserved"
+    observation["samples"][1]["provider_trace"] = {
+        "status": "refused",
+        "reason": "trace_temporarily_unavailable",
+    }
+    if wrong_endpoint:
+        after["endpoint_sha256"] = "c" * 64
+    output = tmp_path / "correlated.json"
+    argv = ["capture_private_read_study_neon_state.py", "--output", str(output)]
+    for flag, contents in (("--annotate", observation), ("--before", before), ("--after", after)):
+        fixture = tmp_path / (flag.removeprefix("--") + ".json")
+        fixture.write_text(json.dumps(contents))
+        argv.extend((flag, str(fixture)))
+    monkeypatch.setattr(sys, "argv", argv)
+
+    assert neon.main() == (1 if wrong_endpoint else 0)
+    report = json.loads(output.read_text())
+    if wrong_endpoint:
+        assert report["status"] == "refused"
+        assert report["reason"] == "neon_metadata_correlation_refused"
+    else:
+        assert report["status"] == "degraded"
+        assert report["database_lifecycle"]["cohort"] == "provider_idle_to_active_across_read_pair"
+        assert report["samples"][1]["provider_trace"] == observation["samples"][1]["provider_trace"]
