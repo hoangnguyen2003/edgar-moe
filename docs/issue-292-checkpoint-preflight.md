@@ -252,31 +252,42 @@ under ignored `data/artifacts` in owner-only files. The review covers the
 market source version, permissions, the source's publication and revision
 history, and the transformation from the retained archive to the replay inputs.
 
-- `review.json` uses schema version 1 and scope
+- `review.json` uses schema version 2 and scope
   `private_historical_market_screen_replay`. It binds
-  `identity_result_sha256`, `source_version`, `listing_intervals_sha256`,
-  `daily_bars_sha256`, `lookback_start`, `maximum_issuers`, `minimum_sessions`
-  and `minimum_price`.
+  `identity_result_sha256`, `source_version`, `source_available_by`,
+  `source_captured_at`, `source_release_evidence_sha256`,
+  `listing_intervals_sha256`, `daily_bars_sha256`, `lookback_start`,
+  `maximum_issuers`, `minimum_sessions` and `minimum_price`. Use
+  timezone-aware timestamps. The release is when every source version in
+  the package was available and must be at or before the screen cutoff.
+  Capture is when the exact archived inputs were acquired and must be at
+  or after release.
+- `source-release.evidence` contains the independently reviewed publication
+  and revision evidence for the exact input archive. Include evidence for
+  each source when listings and bars come from different releases. The
+  verifier checks the private evidence bytes against the pinned digest.
+  Review the evidence and source rights before pinning the package. Older
+  review files lacking release evidence are refused.
 - `listing-intervals.json` is an array of
   `archive_security_id`, `cusip`, `symbol`, `valid_from`, `valid_before` and
   `available_by` objects. The interval is half-open over local market dates.
   Use a null end for an open interval. The reviewed record must support when the
-  interval became available. The cutoff mapping must match the issuer filing's
-  share-class CUSIP and the snapshot symbol.
+  interval became available by the bound archive release. The cutoff mapping
+  must match the issuer filing's share-class CUSIP and the snapshot symbol.
 - `daily-bars.json` maps the archive security IDs to arrays of
   `session`, `symbol`, `close`, `volume` and `available_by` objects. An empty
   series explicitly accounts for a member whose reviewed archive has no bars.
   Use contemporaneous USD prices and share volumes with their original units.
   Each bar must fall within its listing interval and have been available after
-  the session close and by the screen cutoff.
+  the session close and by the bound archive release.
 
 The replay keeps every original candidate and ranks its share classes before
 selecting the most liquid eligible class per issuer. The existing liquidity
 ranking uses median dollar volume with a ticker tie-break. The issuer cap
 applies after deduplication, and aggregate counts account for omitted classes
 and inadequate data. `--output-dir` writes the selected members and screen
-receipt to a new private directory. The command prints only aggregate counts
-and hashes.
+receipt to a new private directory. The report includes checked dates,
+aggregate counts and hashes. Evidence bytes and source rows stay private.
 
 To verify an existing **new** checkpoint and processed dataset, supply
 `--checkpoint`, `--processed-dataset` and `--dataset-binding-sha256` together.
@@ -397,3 +408,16 @@ Three additional exchange sources leave the historical screen incomplete.
 The new matches corroborate discrete identities on settlement dates. The
 verified listing intervals and as-of daily close and traded-volume series
 needed for the historical replay remain outstanding.
+
+## DoltHub archive chronology follow-up, November 27, 2026
+
+Dolt's February 28, 2022 release notes show a clone command and an OHLCV
+query against the stocks repository. The GitHub release metadata gives the
+same date for publication and last update. This corroborates public access
+to the repository before the cutoff. The notes do not identify the December
+revision. [Dolt v0.37.2 release](https://github.com/dolthub/dolt/releases/tag/v0.37.2)
+
+The public direct-fork API listed 45 entries with last-write times, the
+earliest of which was May 10, 2023. These timestamps describe the latest
+write to each fork. Creation times and the original publication timestamp for
+the exact December revision remain unverified. [DoltHub database and fork API](https://www.dolthub.com/docs/products/dolthub/api/v2/database/)

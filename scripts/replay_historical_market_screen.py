@@ -34,6 +34,9 @@ _REVIEW_FIELDS = {
     "scope",
     "identity_result_sha256",
     "source_version",
+    "source_available_by",
+    "source_captured_at",
+    "source_release_evidence_sha256",
     "listing_intervals_sha256",
     "daily_bars_sha256",
     "lookback_start",
@@ -43,34 +46,37 @@ _REVIEW_FIELDS = {
 }
 
 
-def _pinned(fd: int, filename: str, limit: int, expected: Any) -> Any:
+def _pinned(fd: int, filename: str, limit: int, expected: Any) -> bytes:
     if not isinstance(expected, str) or re.fullmatch(r"[a-f0-9]{64}", expected) is None:
         raise ValueError("historical_market_invalid_digest")
     payload = _read_private_file(fd, filename, limit)
     if digest(payload) != expected:
         raise ValueError("historical_market_input_digest_mismatch")
-    return decode_json(payload)
+    return payload
 
 
 def verify_inputs(
     fd: int, review_digest: str, identity_digest: str
 ) -> tuple[dict[str, Any], Any, Any]:
-    review = _pinned(fd, "review.json", 65536, review_digest)
+    review = decode_json(_pinned(fd, "review.json", 65536, review_digest))
     if (
         not isinstance(review, dict)
         or set(review) != _REVIEW_FIELDS
         or type(review["schema_version"]) is not int
-        or review["schema_version"] != 1
+        or review["schema_version"] != 2
         or review["scope"] != "private_historical_market_screen_replay"
         or review["identity_result_sha256"] != identity_digest
         or not isinstance(review["source_version"], str)
         or not 1 <= len(review["source_version"].strip()) <= 240
     ):
         raise ValueError("historical_market_invalid_review")
+    _pinned(fd, "source-release.evidence", 4 * 1024**2, review["source_release_evidence_sha256"])
     return (
         review,
-        _pinned(fd, "listing-intervals.json", 8 * 1024**2, review["listing_intervals_sha256"]),
-        _pinned(fd, "daily-bars.json", 64 * 1024**2, review["daily_bars_sha256"]),
+        decode_json(
+            _pinned(fd, "listing-intervals.json", 8 * 1024**2, review["listing_intervals_sha256"])
+        ),
+        decode_json(_pinned(fd, "daily-bars.json", 64 * 1024**2, review["daily_bars_sha256"])),
     )
 
 
@@ -142,7 +148,7 @@ def assess(args: argparse.Namespace) -> dict[str, Any]:
     with _capture_directory(args.inputs, root=ARTIFACT_ROOT) as fd:
         policy, listings, bars = verify_inputs(fd, args.review_sha256, identity_digest)
         binding = (
-            _pinned(fd, "dataset-binding.json", 65536, args.dataset_binding_sha256)
+            decode_json(_pinned(fd, "dataset-binding.json", 65536, args.dataset_binding_sha256))
             if args.dataset_binding_sha256 is not None
             else None
         )
@@ -154,7 +160,7 @@ def assess(args: argparse.Namespace) -> dict[str, Any]:
     )
     selection_bytes = canonical_bytes(selected) + b"\n"
     result = {
-        "schema_version": 1,
+        "schema_version": 2,
         "status": "historical_screen_replay_verified",
         "scope": "offline_replay_of_reviewed_inputs",
         "identity_result_sha256": verified_digest,
@@ -162,6 +168,9 @@ def assess(args: argparse.Namespace) -> dict[str, Any]:
         "source_roster_sha256": identity["binding"]["source_roster_sha256"],
         "cutoff": identity["binding"]["cutoff"],
         "screen_review_sha256": args.review_sha256,
+        "source_available_by": policy["source_available_by"],
+        "source_captured_at": policy["source_captured_at"],
+        "source_release_evidence_sha256": policy["source_release_evidence_sha256"],
         "listing_intervals_sha256": policy["listing_intervals_sha256"],
         "daily_bars_sha256": policy["daily_bars_sha256"],
         "selected_members_sha256": digest(selection_bytes),

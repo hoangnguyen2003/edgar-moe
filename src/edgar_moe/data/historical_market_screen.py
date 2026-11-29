@@ -94,7 +94,7 @@ def _disjoint(periods: list[Listing]) -> None:
 
 
 def _listing_intervals(
-    raw: Any, cohort: dict[str, UniverseMember], cutoff: datetime, screen_date: date
+    raw: Any, cohort: dict[str, UniverseMember], archive_release: datetime, screen_date: date
 ) -> dict[str, list[Listing]]:
     if not isinstance(raw, list) or not len(cohort) <= len(raw) <= 10 * len(cohort):
         raise ValueError("historical_market_listing_count")
@@ -122,7 +122,7 @@ def _listing_intervals(
             or _SYMBOL.fullmatch(symbol) is None
             or not start < end
             or start > screen_date
-            or instant(row["available_by"]) > cutoff
+            or instant(row["available_by"]) > archive_release
         ):
             raise ValueError("historical_market_invalid_or_late_listing")
         period = Listing(cusip, symbol, start, end)
@@ -151,7 +151,7 @@ def _screen_bars(
     listings: dict[str, list[Listing]],
     cohort: dict[str, UniverseMember],
     lookback: date,
-    cutoff: datetime,
+    archive_release: datetime,
     screen_date: date,
 ) -> dict[str, list[dict[str, Any]]]:
     if not isinstance(raw, dict) or set(raw) != set(listings):
@@ -181,7 +181,7 @@ def _screen_bars(
             if (
                 day in days
                 or day not in closes
-                or not closes[day] <= available <= cutoff
+                or not closes[day] <= available <= archive_release
                 or not _number(bar["close"], minimum=0)
                 or not _number(bar["volume"], minimum=0, inclusive=True)
                 or not any(
@@ -199,6 +199,10 @@ def replay_historical_screen(
     identity: dict[str, Any], listings: Any, bars: Any, policy: dict[str, Any]
 ) -> tuple[list[dict[str, Any]], dict[str, int]]:
     cutoff = instant(identity["binding"]["cutoff"])
+    archive_release = instant(policy["source_available_by"])
+    captured_at = instant(policy["source_captured_at"])
+    if archive_release > cutoff or captured_at < archive_release:
+        raise ValueError("historical_market_archive_release_chronology")
     screen_date = cutoff.astimezone(NEW_YORK).date()
     lookback = _date(policy["lookback_start"])
     cohort = _cohort(identity, cutoff)
@@ -216,8 +220,8 @@ def replay_historical_screen(
         or not _number(price, minimum=0)
     ):
         raise ValueError("historical_market_screen_policy")
-    intervals = _listing_intervals(listings, cohort, cutoff, screen_date)
-    normalized = _screen_bars(bars, intervals, cohort, lookback, cutoff, screen_date)
+    intervals = _listing_intervals(listings, cohort, archive_release, screen_date)
+    normalized = _screen_bars(bars, intervals, cohort, lookback, archive_release, screen_date)
     ranked, counts = screen_liquid_universe(
         list(cohort.values()),
         normalized,
