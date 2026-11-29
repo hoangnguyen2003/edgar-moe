@@ -82,6 +82,8 @@ def inputs():
         "id-D": [],
     }
     policy = {
+        "source_available_by": "2022-12-28T23:00:00Z",
+        "source_captured_at": "2026-11-21T12:00:00Z",
         "lookback_start": "2022-12-22",
         "maximum_issuers": 2,
         "minimum_sessions": 2,
@@ -157,12 +159,14 @@ def write_fixture(path: Path, inputs):
     values = {
         "listing-intervals.json": canonical_bytes(listings),
         "daily-bars.json": canonical_bytes(bars),
+        "source-release.evidence": b"Private synthetic release evidence for this revision",
     }
     review = {
-        "schema_version": 1,
+        "schema_version": 2,
         "scope": "private_historical_market_screen_replay",
         "source_version": "synthetic",
         "identity_result_sha256": "a" * 64,
+        "source_release_evidence_sha256": digest(values["source-release.evidence"]),
         "listing_intervals_sha256": digest(values["listing-intervals.json"]),
         "daily_bars_sha256": digest(values["daily-bars.json"]),
         **policy,
@@ -190,16 +194,25 @@ def test_report_is_row_free_and_private_selection_matches_commitment(tmp_path, m
     args.output_dir = tmp_path / "out"
     report = command.assess(args)
     assert report["screen_counts"]["selected"] == 2
+    assert report["schema_version"] == 2
+    assert report["source_available_by"] == "2022-12-28T23:00:00Z"
+    assert report["source_captured_at"] == "2026-11-21T12:00:00Z"
+    assert report["source_release_evidence_sha256"] == digest(
+        (args.inputs / "source-release.evidence").read_bytes()
+    )
     assert report["historical_membership_verified"] is False
     assert report["publication_gate_released"] is False
-    for secret in ("ALFA", "BETA", "000000026", "id-A"):
+    for secret in ("ALFA", "BETA", "000000026", "id-A", "Private synthetic release evidence"):
         assert secret not in json.dumps(report)
     private_file = args.output_dir / "selection.json"
     assert digest(private_file.read_bytes()) == report["selected_members_sha256"]
     assert private_file.stat().st_mode & 0o777 == 0o600
 
 
-@pytest.mark.parametrize("filename", ["review.json", "listing-intervals.json", "daily-bars.json"])
+@pytest.mark.parametrize(
+    "filename",
+    ["review.json", "source-release.evidence", "listing-intervals.json", "daily-bars.json"],
+)
 def test_tampered_inputs_are_rejected_before_replaying_identity(
     tmp_path, monkeypatch, inputs, filename
 ):
@@ -212,6 +225,54 @@ def test_tampered_inputs_are_rejected_before_replaying_identity(
     path.write_bytes(path.read_bytes() + b" ")
     with pytest.raises(ValueError, match="input_digest_mismatch"):
         command.assess(args)
+
+
+def test_missing_release_document_refuses_before_identity_replay(tmp_path, monkeypatch, inputs):
+    args, _ = write_fixture(tmp_path / "inputs", inputs)
+    monkeypatch.setattr(command, "ARTIFACT_ROOT", tmp_path)
+    monkeypatch.setattr(
+        command, "replay_identity", lambda _: pytest.fail("identity replay started")
+    )
+    (args.inputs / "source-release.evidence").unlink()
+
+    with pytest.raises(FileNotFoundError):
+        command.assess(args)
+
+
+def test_old_review_without_release_evidence_is_refused(tmp_path, monkeypatch, inputs):
+    args, _ = write_fixture(tmp_path / "inputs", inputs)
+    monkeypatch.setattr(command, "ARTIFACT_ROOT", tmp_path)
+    monkeypatch.setattr(
+        command, "replay_identity", lambda _: pytest.fail("identity replay started")
+    )
+    path = args.inputs / "review.json"
+    old_review = json.loads(path.read_bytes())
+    old_review["schema_version"] = 1
+    for field in ("source_available_by", "source_captured_at", "source_release_evidence_sha256"):
+        del old_review[field]
+    payload = canonical_bytes(old_review)
+    path.write_bytes(payload)
+    args.review_sha256 = digest(payload)
+
+    with pytest.raises(ValueError, match="historical_market_invalid_review"):
+        command.assess(args)
+
+
+@pytest.mark.parametrize(
+    ("field", "stamp", "reason"),
+    [
+        ("source_available_by", "2022-12-29T00:00:00Z", "archive_release_chronology"),
+        ("source_captured_at", "2022-12-28T22:00:00Z", "archive_release_chronology"),
+        ("source_available_by", "2022-12-28T20:00:00Z", "unbound_duplicate_or_late_bar"),
+        ("source_captured_at", "2026-11-21T12:00:00", "naive_source_timestamp"),
+    ],
+)
+def test_refuses_inconsistent_archive_chronology(inputs, field, stamp, reason):
+    identity, listings, bars, policy = inputs
+    policy[field] = stamp
+
+    with pytest.raises(ValueError, match=reason):
+        replay_historical_screen(identity, listings, bars, policy)
 
 
 @pytest.mark.parametrize("mode", ["verified", "different_roster", "tampered_asset"])
