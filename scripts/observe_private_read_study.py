@@ -135,17 +135,18 @@ class ProviderTrace:
             ]
             if any(not re.fullmatch(r"[A-Za-z0-9_.-]{10,512}", v) for v in values):
                 raise ValueError()
+            token, user_id, team_id, project_id, deployment_id = values
             if (
-                not values[2].startswith("team_")
-                or not values[3].startswith("prj_")
-                or not values[4].startswith("dpl_")
+                not team_id.startswith("team_")
+                or not project_id.startswith("prj_")
+                or not deployment_id.startswith("dpl_")
             ):
                 raise ValueError()
             expiry = env.get("STUDY_TRACE_EXPIRES_AT")
             expires_at = datetime.fromisoformat(expiry.replace("Z", "+00:00")) if expiry else None
             if expires_at is not None and expires_at.utcoffset() != timedelta(0):
                 raise ValueError()
-            return cls(*values, expires_at=expires_at)
+            return cls(token, user_id, team_id, project_id, deployment_id, expires_at)
         except Exception:
             raise Refusal("trace_configuration_refused") from None
 
