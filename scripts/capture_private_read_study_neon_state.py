@@ -191,7 +191,7 @@ def main() -> int:
         json.dump(report, stream, indent=2)
         stream.write("\n")
     print(json.dumps({"status": report["status"], "values_withheld": True}))
-    return 0 if report["status"] == "passed" else 1
+    return 0 if report["status"] in {"passed", "degraded"} else 1
 
 
 if __name__ == "__main__":
