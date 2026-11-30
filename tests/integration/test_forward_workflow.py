@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import shutil
+from collections.abc import Sequence
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
@@ -102,8 +103,9 @@ def build_workflow_fixture(
     tmp_path: Path,
     *,
     artifact_store: ArtifactStore | None = None,
+    forecast_as_of: datetime | None = None,
 ) -> tuple[ForwardWorkflow, ForwardRegistry, RegistryDatabase, Path, datetime, list[datetime]]:
-    forecast_as_of = datetime.now(UTC)
+    forecast_as_of = forecast_as_of or datetime.now(UTC)
     training_dir = save_dataset(
         tmp_path / "datasets",
         dataset_id="training-dataset",
@@ -200,6 +202,40 @@ def test_forward_workflow_records_then_settles_without_mutation(tmp_path: Path) 
     assert settled["realized_abnormal_return"] == 0.08
     assert registry.performance()["coverage"] == 1.0
     database.dispose()
+
+
+def test_pre_open_schedule_margin_uses_time_after_forecasts_commit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    opening = datetime(2026, 11, 20, 14, 30, tzinfo=UTC)
+    started = opening - timedelta(minutes=90, seconds=1)
+    committed = opening - timedelta(minutes=89, seconds=59)
+    workflow, registry, database, dataset, _, clock = build_workflow_fixture(
+        tmp_path, forecast_as_of=started
+    )
+    append_forecasts = registry.append_forecasts
+
+    def append_with_delay(run_id: str, forecasts: Sequence[ForecastDraft]) -> dict[str, int]:
+        counts = append_forecasts(run_id, forecasts)
+        clock[0] = committed
+        return counts
+
+    monkeypatch.setattr(registry, "append_forecasts", append_with_delay)
+    try:
+        result = workflow.forecast(
+            dataset, as_of=started, code_revision="deadbeef", predictor=FixturePredictor()
+        )
+        assert result.counts["forecasts_inserted"] == 1
+        margin = next(
+            check
+            for check in registry.list_quality_checks()
+            if check["run_id"] == result.run_id and check["name"] == "pre_open_schedule_margin"
+        )
+        assert margin["status"] == "warning"
+        assert margin["observed_value"] == 5399
+        assert margin["details"]["observed_at"] == committed.isoformat()
+    finally:
+        database.dispose()
 
 
 def test_mirror_failure_records_primary_for_reconciliation_and_retry(tmp_path: Path) -> None:
