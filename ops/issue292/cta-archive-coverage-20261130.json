@@ -1,0 +1,70 @@
+{
+  "assessment": "cta_archive_index_and_pre_cutoff_filing_venues",
+  "checked_at": "2026-11-30T05:33:11.396323+00:00",
+  "cohort_venue_check_at": "2026-11-30T05:36:45.470047+00:00",
+  "cta_closing_summary": {
+    "available_before_cutoff_independently_verified": false,
+    "calendar": "NYSE",
+    "calendar_first_session": "2022-01-03",
+    "calendar_last_session": "2022-12-27",
+    "documentation": "https://www.ctaplan.com/files",
+    "expected_sessions": 248,
+    "first_session_named_in_index": "2014-01-02",
+    "head": [
+      {
+        "content_length": 35061792,
+        "etag": "63aba5e0-2170020",
+        "last_modified_utc": "2022-12-28T02:11:44Z",
+        "session": "2022-12-27",
+        "status": 200
+      },
+      {
+        "content_length": 35329842,
+        "etag": "63acf8fb-21b1732",
+        "last_modified_utc": "2022-12-29T02:18:35Z",
+        "session": "2022-12-28",
+        "status": 200
+      }
+    ],
+    "index": "https://ftp.nyse.com/cts_summary_files/",
+    "index_sha256": "288e3b20162791907358e9705aaf2c261c44242a916a980e9b011377ccde990b",
+    "last_session_named_in_index": "2026-11-27",
+    "sessions_with_named_files": 248,
+    "tapes": [
+      "A",
+      "B"
+    ],
+    "wayback_exact_20221227_capture_returned": false,
+    "wayback_index_capture_at": "2022-12-07T19:35:30Z",
+    "wayback_index_retrieval_http_status": 429
+  },
+  "cta_symbol_files": {
+    "december_27_and_28_2022_head_status": 404,
+    "documentation": "https://www.ctaplan.com/symbol-file",
+    "first_session_named_in_index": "2025-05-05",
+    "index": "https://ftp.nyse.com/cta_symbol_files/",
+    "index_sha256": "e8bed82aa5defd02371fb061af764a2b936c0f014c85b35075b084646be101fe",
+    "last_session_named_in_index": "2026-11-06",
+    "sessions_with_named_files_in_2022_window": 0
+  },
+  "filing_acceptance_utc": {
+    "earliest": "2022-05-05T16:55:09+00:00",
+    "latest": "2022-12-20T23:42:30+00:00"
+  },
+  "fixed_cohort_count": 503,
+  "identity_result_sha256": "98e0230e9fa0c430799e53e7101da0ebc273c30d664029709b3516fcedc415c3",
+  "listing_intervals_verified": false,
+  "market_archive_row_coverage_verified": false,
+  "market_rows_downloaded": 0,
+  "pre_cutoff_filing_venue_counts": {
+    "cta_and_nasdaq": 1,
+    "cta_exchanges_only": 351,
+    "nasdaq_only": 151
+  },
+  "retention_and_research_use_review_complete": false,
+  "screen_cutoff": "2022-12-28T23:23:50Z",
+  "utp_tape_c": {
+    "documentation": "https://www.utpplan.com/",
+    "free_historical_equivalent_verified": false
+  }
+}
