@@ -115,7 +115,6 @@ class ForwardWorkflow:
                 threshold=4.0,
                 details={"dataset_as_of": dataset.as_of.isoformat()},
             )
-            recording_at = _aware_utc(self.clock())
             all_checks = [
                 *batch.checks,
                 freshness_check,
@@ -124,10 +123,13 @@ class ForwardWorkflow:
                     forecast_as_of=forecast_as_of,
                     previous_forecast_as_of=previous_forecast_as_of,
                 ),
-                _pre_open_schedule_margin_check(recording_at),
             ]
             quality_counts = self.registry.add_quality_checks(run.run_id, all_checks)
             forecast_counts = self.registry.append_forecasts(run.run_id, batch.forecasts)
+            # Use a clock reading after the registry transaction commits.
+            margin_check = _pre_open_schedule_margin_check(_aware_utc(self.clock()))
+            margin_counts = self.registry.add_quality_checks(run.run_id, [margin_check])
+            all_checks.append(margin_check)
             evidence = {
                 "schema_version": 1,
                 "run_id": run.run_id,
@@ -147,7 +149,7 @@ class ForwardWorkflow:
             counts = {
                 "forecasts_inserted": forecast_counts["inserted"],
                 "forecasts_idempotent": forecast_counts["idempotent_skips"],
-                "quality_checks_inserted": quality_counts["inserted"],
+                "quality_checks_inserted": quality_counts["inserted"] + margin_counts["inserted"],
             }
             self.registry.complete_run(run.run_id, result_counts=counts)
             return WorkflowResult(
