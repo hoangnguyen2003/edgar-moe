@@ -452,3 +452,41 @@ files. Research and retention rights for the CTA files still need review.
 [CTA coverage](https://www.ctaplan.com/index) · [UTP coverage](https://www.utpplan.com/) ·
 [Daily TAQ v3.3c](https://beta.nyse.com/publicdocs/nyse/data/Daily_TAQ_Client_Spec_v3.3c.pdf) ·
 [Aggregate metadata](../ops/issue292/cta-archive-coverage-20261130.json)
+
+### Nasdaq volume archives and Tape C
+
+Nasdaq Trader lists one Nasdaq-listed volume workbook for each month of 2022.
+On November 30, 2026, HTTP HEAD returned 200 for January, November and
+December. Their last-modified timestamps were September 21, 2026 at
+08:54:35, 08:54:36 and 08:54:36 UTC respectively. These headers establish
+current access. The original release dates, daily closing prices, and
+permission to retain and replay the data remain unverified. The index mentions
+historical FTP access and lists terms for commercial and academic use.
+[Nasdaq volume index and terms](https://www.nasdaqtrader.com/trader.aspx?ID=marketsharedaily)
+
+Nasdaq Fundamental Data documents a T+1 file with security classes, optional
+CUSIPs, previous consolidated close and share volume. The previous close is
+corporate-action adjusted and can carry forward when the stock did not trade.
+Nasdaq describes secure subscriber downloads for the current business month.
+Access to the original 2022 issues within the project budget remains unverified.
+[Nasdaq Fundamental Data](https://www.nasdaqtrader.com/Trader.aspx?id=FD) ·
+[Field definitions](https://nasdaqtrader.com/content/technicalSupport/specifications/dataproducts/fdcompletespec.pdf)
+
+The SEC's public MIDAS files contain daily volume metrics and a price rank.
+The published metrics omit closing prices and generally exclude off-exchange
+trades, opening and closing auctions, and off-hours trading. The replay still
+needs consolidated share volume and closing prices.
+[SEC dataset fields](https://www.sec.gov/data-research/sec-markets-data/marketstructuredata-security) ·
+[SEC volume methodology](https://www.sec.gov/securities-topics/market-structure-analytics/midas-feedback)
+
+For Tape C, the UTP specification identifies the final Closing Trade Summary
+(category A, type Z) as the message with per-symbol consolidated close and
+volume. The nominal 20:10 Eastern final release for December 28 would fall at
+01:10 UTC on December 29, after the cutoff. Earlier summaries that day carry
+preliminary figures. The remaining acquisition target is an authorized archive
+of the original final messages or a source with equivalent fields and
+independently verifiable releases. The 2022 listing intervals must also tie
+each symbol to the retained share class through the lookback. This review
+used documentation and response headers only.
+[UTP binary output specification](https://www.utpplan.com/DOC/UtpBinaryOutputSpec-1.2a.pdf) ·
+[UTP message processing notice](https://www.nasdaqtrader.com/TraderNews.aspx?id=UTP2019-17)
