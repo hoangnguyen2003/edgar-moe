@@ -21,6 +21,7 @@ import zipfile
 from collections import Counter, defaultdict
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -50,6 +51,7 @@ FILES = {
     "neon-after.json",
     "SHA256SUMS",
 }
+_TRANSIENT_GH_ERROR = re.compile(rb"gh: (?:HTTP 50[0234]|[^\r\n]* \(HTTP 50[0234]\))")
 
 
 class Refusal(ValueError):
@@ -80,11 +82,20 @@ def window(env: dict[str, str]) -> tuple[datetime, datetime]:
         raise Refusal("finalization_configuration_refused") from None
 
 
-def gh(*args: str) -> bytes:
-    run = subprocess.run(["gh", *args], capture_output=True, timeout=60)
-    if run.returncode != 0:
-        raise Refusal("actions_metadata_or_download_refused")
-    return run.stdout
+def gh(*args: str, retry_transient: bool = False) -> bytes:
+    """Read GitHub metadata with an optional single retry for the weekly finalizer."""
+    for timeout in (60, 15) if retry_transient else (60,):
+        try:
+            run = subprocess.run(["gh", *args], capture_output=True, timeout=timeout)
+        except subprocess.TimeoutExpired:
+            if not retry_transient:
+                raise
+            continue
+        if run.returncode == 0:
+            return run.stdout
+        if not _TRANSIENT_GH_ERROR.fullmatch(run.stderr.strip()):
+            break
+    raise Refusal("actions_metadata_or_download_refused")
 
 
 def first_attempt(run: dict[str, Any], fetch: Callable[..., bytes]) -> dict[str, Any]:
@@ -498,9 +509,10 @@ def collect(
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     start, end = window(env)
     event = observation_event(env.get("STUDY_DELIVERY_MODE", ""))
+    fetch = partial(gh, retry_transient=True)
     records, missing = [], []
     for page in range(1, 6):
-        raw = gh(
+        raw = fetch(
             "api",
             "--method",
             "GET",
@@ -520,10 +532,10 @@ def collect(
         for run in runs:
             if run["event"] != event or run["head_branch"] != "main":
                 raise Refusal("run_provenance_refused")
-            run = first_attempt(run, gh)
+            run = first_attempt(run, fetch)
             name = f"private-read-study-{run['id']}-1"
             artifacts = json.loads(
-                gh("api", f"repos/{REPOSITORY}/actions/runs/{run['id']}/artifacts?per_page=100")
+                fetch("api", f"repos/{REPOSITORY}/actions/runs/{run['id']}/artifacts?per_page=100")
             )["artifacts"]
             match = [a for a in artifacts if a["name"] == name and not a["expired"]]
             if len(match) != 1:
@@ -536,7 +548,7 @@ def collect(
                 )
                 continue
             files = archive_files(
-                gh("api", f"repos/{REPOSITORY}/actions/artifacts/{match[0]['id']}/zip")
+                fetch("api", f"repos/{REPOSITORY}/actions/artifacts/{match[0]['id']}/zip")
             )
             receipt = json.loads(
                 files.get("correlated-observation.json", files["observation.json"])
