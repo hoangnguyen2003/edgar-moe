@@ -13,6 +13,8 @@ from pathlib import Path
 import pytest
 import yaml
 
+from scripts.verify_private_scheduler_open import verify as verify_target_opens
+
 sys.path.insert(0, str(Path("scripts").resolve()))
 spec = importlib.util.spec_from_file_location(
     "scheduler_closeout", "scripts/closeout_private_scheduler.py"
@@ -158,6 +160,14 @@ def test_publish_permission_and_secrets_are_separated_from_receipt_collection():
     doc = yaml.safe_load(Path(".github/workflows/closeout-private-scheduler.yml").read_text())
     assert doc["permissions"] == {"contents": "read", "actions": "read"}
     assert "secrets." not in json.dumps(doc)
+    report = doc["jobs"]["report"]
+    calendar = next(step for step in report["steps"] if step.get("id") == "calendar")
+    assert report["outputs"]["eligible"] == "${{ steps.calendar.outputs.eligible }}"
+    assert calendar["if"] == "${{ steps.evaluate.outputs.eligible == 'true' }}"
+    assert "verify_private_scheduler_open.py" in calendar["run"]
+    assert calendar["run"].index("verify_private_scheduler_open.py") < calendar["run"].index(
+        "eligible=true"
+    )
     publish = doc["jobs"]["close-verified-issue"]
     assert (
         publish["permissions"] == {"issues": "write"}
@@ -174,6 +184,30 @@ def test_publish_permission_and_secrets_are_separated_from_receipt_collection():
     assert "closeout-private-scheduler.yml" in disable["run"]
     assert stop["steps"][-1]["run"] == "exit 1"
     assert "observe-private-read-study" not in json.dumps(doc)
+
+
+@pytest.mark.parametrize("later_open", [False, True])
+def test_issue_closeout_requires_the_actual_target_open(tmp_path, later_open):
+    rows = records()
+    if later_open:
+        receipt = rows[0]["receipt"]
+        recorded = datetime.fromisoformat(receipt["recorded_at_utc"])
+        opening = datetime.fromisoformat(receipt["target_regular_open_utc"]) + timedelta(days=1)
+        receipt["target_regular_open_utc"] = opening.isoformat()
+        receipt["pre_open_margin_seconds"] = (opening - recorded).total_seconds()
+    report = closeout.evaluate(rows, NOW)
+    assert report["eligible_to_close"] is True
+    (tmp_path / "report.json").write_text(json.dumps(report))
+    for row in rows:
+        (tmp_path / f"receipt-{row['run']['id']}.json").write_text(json.dumps(row["receipt"]))
+    if later_open:
+        with pytest.raises(ValueError, match="calendar_target_open_refused"):
+            verify_target_opens(tmp_path)
+    else:
+        verify_target_opens(tmp_path)
+        (tmp_path / "receipt-100.json").write_text("{}")
+        with pytest.raises(ValueError, match="calendar_receipt_digest_refused"):
+            verify_target_opens(tmp_path)
 
 
 def test_future_recording_and_weekend_entry_cannot_be_used_as_margin_proof():

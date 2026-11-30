@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
-      eligible: ${{ steps.evaluate.outputs.eligible }}
+      eligible: ${{ steps.calendar.outputs.eligible }}
       finished: ${{ steps.evaluate.outputs.finished }}
       body: ${{ steps.evaluate.outputs.body }}
       body_sha256: ${{ steps.evaluate.outputs.body_sha256 }}
@@ -51,6 +51,17 @@ jobs:
       - name: Surface overdue or failed live observations after retaining evidence
         if: ${{ always() && steps.evaluate.outcome != 'success' }}
         run: exit 1
+
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        if: ${{ steps.evaluate.outputs.eligible == 'true' }}
+        with:
+          python-version: "3.12"
+      - name: Verify the exchange openings before allowing issue closure
+        id: calendar
+        if: ${{ steps.evaluate.outputs.eligible == 'true' }}
+        run: |
+          uv run --locked --extra research python scripts/verify_private_scheduler_open.py reports/private-scheduler-closeout
+          echo "eligible=true" >> "$GITHUB_OUTPUT"
 
   close-verified-issue:
     if: ${{ needs.report.result == 'success' && needs.report.outputs.eligible == 'true' }}
