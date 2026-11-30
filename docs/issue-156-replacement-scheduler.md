@@ -121,3 +121,8 @@ the exact signed payload sent to the existing dispatch boundary.
 Deployment requires a fresh scope, its matching receiver configuration,
 and its source-use decision. Actual recorded forecasts and pre-open
 margins are verified separately after that scope runs.
+
+The closeout workflow checks the target regular NYSE opening against the
+calendar used by the forecast runner. It uses the recording time from each
+hash-verified receipt. A calculation based on a different trading day's
+opening blocks issue closure.
