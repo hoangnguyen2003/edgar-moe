@@ -224,6 +224,58 @@ def test_only_flat_hash_verified_artifacts_are_accepted():
             final.archive_files(zip_bytes(files | alteration))
 
 
+@pytest.mark.parametrize(
+    "initial_error",
+    [
+        subprocess.TimeoutExpired(["gh", "api"], 60),
+        subprocess.CompletedProcess(["gh"], 1, b"", b"gh: Bad Gateway (HTTP 502)\n"),
+        subprocess.CompletedProcess(["gh"], 1, b"", b"gh: HTTP 503\n"),
+    ],
+)
+def test_gh_recovers_one_transient_read_failure(monkeypatch, initial_error):
+    calls = []
+    request = ["gh", "api", f"repos/{final.REPOSITORY}/actions/artifacts/1/zip"]
+
+    def run(args, *, capture_output, timeout):
+        assert args == request and capture_output
+        calls.append(timeout)
+        if len(calls) == 1:
+            if isinstance(initial_error, subprocess.TimeoutExpired):
+                raise initial_error
+            return initial_error
+        return subprocess.CompletedProcess(args, 0, b"recovered receipt", b"")
+
+    monkeypatch.setattr(final.subprocess, "run", run)
+    assert final.gh(*request[1:], retry_transient=True) == b"recovered receipt"
+    assert calls == [60, 15]
+
+
+@pytest.mark.parametrize(
+    "message,retry,attempts",
+    [
+        (b"gh: HTTP 503\n", True, [60, 15]),
+        (b"gh: HTTP 503\n", False, [60]),
+        (b"gh: Forbidden (HTTP 403)\n", True, [60]),
+        (b"gh: HTTP 429\n", True, [60]),
+        (b"gh: HTTP 410\n", True, [60]),
+    ],
+)
+def test_gh_refuses_persistent_failures_without_exposing_error_body(
+    monkeypatch, message, retry, attempts
+):
+    calls = []
+
+    def run(args, *, capture_output, timeout):
+        assert capture_output
+        calls.append(timeout)
+        return subprocess.CompletedProcess(args, 1, b"private error body", message)
+
+    monkeypatch.setattr(final.subprocess, "run", run)
+    with pytest.raises(final.Refusal, match="^actions_metadata_or_download_refused$"):
+        final.gh("api", f"repos/{final.REPOSITORY}/actions/artifacts/1/zip", retry_transient=retry)
+    assert calls == attempts
+
+
 @pytest.mark.parametrize("first_artifact", [True, False])
 def test_collector_uses_first_attempt_status_and_artifact(tmp_path, monkeypatch, first_artifact):
     row = record(0)
@@ -248,8 +300,8 @@ def test_collector_uses_first_attempt_status_and_artifact(tmp_path, monkeypatch,
 
     prefix = f"repos/{final.REPOSITORY}/actions"
 
-    def fetch(command, endpoint, *args):
-        assert command == "api"
+    def fetch(command, endpoint, *args, retry_transient=False):
+        assert command == "api" and retry_transient is True
         if endpoint == "--method":
             assert f"{prefix}/workflows/{final.WORKFLOW}/runs" in args
             return json.dumps({"workflow_runs": [latest]}).encode()
