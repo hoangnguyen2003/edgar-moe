@@ -104,3 +104,20 @@ times, and measure the margin from actual forecast recording. Canonical
 slot identity preserves the 07:17 UTC schedule. Earlier actual runs can see
 fewer filings that arrive later in the morning. The source-use decision and
 three live qualifying forecasts are still required.
+
+## Nominal time handling for the next scope
+
+The [Worker factory](../ops/scheduler/private-forward-scheduler-v3.mjs)
+binds one probe and three forecast dates from a reviewed scope supplied
+by the deploy entry point. It accepts a provider timestamp from the
+nominal 07:17 UTC slot through 4 minutes and 59.999 seconds after it.
+It signs the canonical slot and mode. The 90-minute dispatch freshness
+limit is measured from the canonical slot, and the reported timestamp
+must be at or before dispatch. Out-of-scope events skip before reading
+credentials.
+
+An offline regression uses the observed 20-second offset and verifies
+the exact signed payload sent to the existing dispatch boundary.
+Deployment requires a fresh scope, its matching receiver configuration,
+and its source-use decision. Actual recorded forecasts and pre-open
+margins are verified separately after that scope runs.
