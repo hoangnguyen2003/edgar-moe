@@ -421,3 +421,34 @@ The public direct-fork API listed 45 entries with last-write times, the
 earliest of which was May 10, 2023. These timestamps describe the latest
 write to each fork. Creation times and the original publication timestamp for
 the exact December revision remain unverified. [DoltHub database and fork API](https://www.dolthub.com/docs/products/dolthub/api/v2/database/)
+
+## Consolidated tape archive coverage, November 30, 2026
+
+The public CTA closing-summary index lists files for all **248 NYSE
+sessions** from January 3 through December 27, 2022. The CTA specification
+describes per-symbol consolidated closing prices and volumes, with a prior-close
+indicator when the last price is carried forward. A replay must check that
+indicator before treating a price as a fresh session close.
+[CTA summary files](https://www.ctaplan.com/files) ·
+[CTS specification](https://www.ctaplan.com/publicdocs/ctaplan/CTS_Pillar_Output_Specification.pdf)
+
+The December 27 file reports an HTTP last-modified time of December 28 at
+02:11:44 UTC. The December 28 file reports December 29 at 02:18:35 UTC, after
+the screen cutoff of December 28 at 23:23:50 UTC. The archive metadata lists a
+successful directory capture dated December 7, 2022. The replay returned HTTP
+429. The exact December 27 file's original availability remains unverified.
+The public CTA symbol-file index begins in May 2025.
+[CTA symbol files](https://www.ctaplan.com/symbol-file) ·
+[Archived directory metadata](https://archive.org/wayback/available?url=https%3A%2F%2Fftp.nyse.com%2Fcts_summary_files%2F&timestamp=20221228232350)
+
+The hash-verified 503-security identity result contains **351 securities**
+whose pre-cutoff filings name only CTA exchanges, **151** whose filings name
+only Nasdaq, and **one** whose filings name exchanges in both groups. Those
+are venue counts at the filing dates. Dated listing intervals and matching
+archive rows are needed for the market replay. The CTA archive is a candidate
+for Tapes A and B. Nasdaq Tape C requires a separate source, and the 2022
+Daily TAQ specification describes licensed access to the combined historical
+files. Research and retention rights for the CTA files still need review.
+[CTA coverage](https://www.ctaplan.com/index) · [UTP coverage](https://www.utpplan.com/) ·
+[Daily TAQ v3.3c](https://beta.nyse.com/publicdocs/nyse/data/Daily_TAQ_Client_Spec_v3.3c.pdf) ·
+[Aggregate metadata](../ops/issue292/cta-archive-coverage-20261130.json)
