@@ -512,6 +512,38 @@ used the workflow and publication metadata only.
 [Nasdaq terms](https://www.nasdaq.com/legal) ·
 [UTP output specification](https://www.utpplan.com/DOC/UtpBinaryOutputSpec-1.2a.pdf)
 
+### Ticker changes and symbol reuse
+
+Nine SEC submissions accepted before the cutoff corroborate six effective
+ticker changes in the fixed cohort. The retained SEC settlement timeline
+contains observations under both symbols for each share-class CUSIP.
+Use the filed first session under the new ticker when building the half-open
+listing intervals. Settlement dates can lag the associated trade dates.
+
+| Previous ticker | New ticker | First session under new ticker | Filed evidence |
+| --- | --- | --- | --- |
+| WLTW | WTW | 2022-01-10 | [Willis Towers Watson 10-K](https://www.sec.gov/Archives/edgar/data/1140536/000095017022001932/wtw-20211231.htm) |
+| VIAC | PARA | 2022-02-17 | [Paramount 8-K, Class B](https://www.sec.gov/Archives/edgar/data/813828/000081382822000011/viac-20220216.htm) |
+| BLL | BALL | 2022-05-10 | [Ball 8-K](https://www.sec.gov/Archives/edgar/data/9389/000000938922000010/bll-20220427x8k.htm) |
+| FB | META | 2022-06-09 | [Meta Platforms 8-K exhibit, Class A](https://www.sec.gov/Archives/edgar/data/1326801/000132680122000070/may312022-exhibit991.htm) |
+| ANTM | ELV | 2022-06-28 | [Elevance Health 10-Q](https://www.sec.gov/Archives/edgar/data/1156039/000115603922000084/elv-20220930.htm) |
+| NLOK | GEN | 2022-11-08 | [Gen Digital 8-K exhibit](https://www.sec.gov/Archives/edgar/data/849399/000110465922115277/tm2229813d1_ex99-01.htm) |
+
+The earlier January 2022 settlement observations for the literal ticker
+META match the Roundhill Ball Metaverse ETF's security identifier. That fund
+started trading as METV on January 31. Exclude the fund's bars when
+reconstructing Meta Platforms' Class A history. Before June 9, join that
+Class A security under FB. [Fund ticker notice](https://www.sec.gov/Archives/edgar/data/1683471/000089418922000256/meta497etickerchange.htm) ·
+[Contemporaneous security identifier](https://www.sec.gov/Archives/edgar/data/1695664/000169566422000005/q12022.13f.xml) ·
+[Meta Platforms 8-K exhibit](https://www.sec.gov/Archives/edgar/data/1326801/000132680122000070/may312022-exhibit991.htm)
+
+Two compact share-class spellings match the dotted cutoff symbols through
+the same CUSIPs. One other settlement label still lacks a verified listing
+boundary. The [receipt](../ops/issue292/sec-ticker-boundaries-20261201.json)
+pins the original submissions, the cutoff identity result, and the private
+settlement timeline. The replay still requires complete listing intervals and
+permitted, independently dated consolidated market bars.
+
 ## Consolidated tape archive coverage, November 30, 2026
 
 The public CTA closing-summary index lists files for all **248 NYSE

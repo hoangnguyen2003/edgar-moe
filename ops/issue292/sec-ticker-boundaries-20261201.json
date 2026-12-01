@@ -1,0 +1,151 @@
+{
+  "schema_version": 1,
+  "scope": "historical_listing_symbol_change_corroboration",
+  "verified_at_utc": "2026-12-01T16:02:03+00:00",
+  "cutoff": "2022-12-28T23:23:50+00:00",
+  "fixed_cohort_count": 503,
+  "identity_result_sha256": "7692b4289ea13e15b738380e1bfb933a20d076cad2238ff6920258cb26efdd99",
+  "private_settlement_timeline_sha256": "75af44be8268e2fca90b86522e992ef9f9047e7fa9f85ec7114e079e69e535f7",
+  "effective_changes": [
+    {
+      "previous_symbol": "WLTW",
+      "new_symbol": "WTW",
+      "first_new_symbol_session": "2022-01-10",
+      "sources": [
+        "wtw-report"
+      ]
+    },
+    {
+      "previous_symbol": "VIAC",
+      "new_symbol": "PARA",
+      "first_new_symbol_session": "2022-02-17",
+      "sources": [
+        "paramount-ticker-change"
+      ]
+    },
+    {
+      "previous_symbol": "BLL",
+      "new_symbol": "BALL",
+      "first_new_symbol_session": "2022-05-10",
+      "sources": [
+        "ball-ticker-change"
+      ]
+    },
+    {
+      "previous_symbol": "FB",
+      "new_symbol": "META",
+      "first_new_symbol_session": "2022-06-09",
+      "sources": [
+        "meta-platforms-ticker-change"
+      ]
+    },
+    {
+      "previous_symbol": "ANTM",
+      "new_symbol": "ELV",
+      "first_new_symbol_session": "2022-06-28",
+      "sources": [
+        "elevance-ticker-change",
+        "elevance-quarterly-report"
+      ]
+    },
+    {
+      "previous_symbol": "NLOK",
+      "new_symbol": "GEN",
+      "first_new_symbol_session": "2022-11-08",
+      "sources": [
+        "gen-ticker-change"
+      ]
+    }
+  ],
+  "noncohort_symbol_reuse": {
+    "symbol": "META",
+    "earlier_security": "Roundhill Ball Metaverse ETF",
+    "earlier_security_first_renamed_session": "2022-01-31",
+    "new_symbol_of_earlier_security": "METV",
+    "cohort_security_first_session_under_reused_symbol": "2022-06-09",
+    "sources": [
+      "roundhill-meta-notice",
+      "roundhill-cusip-corroboration",
+      "meta-platforms-ticker-change"
+    ]
+  },
+  "compact_settlement_aliases": 2,
+  "unresolved_settlement_label_count": 1,
+  "filing_receipts": [
+    {
+      "name": "wtw-report",
+      "accession": "0000950170-22-001932",
+      "form": "10-K",
+      "accepted_at_utc": "2022-02-24T19:54:37+00:00",
+      "url": "https://www.sec.gov/Archives/edgar/data/1140536/0000950170-22-001932.txt",
+      "sha256": "e235443141bcaed2548184665d864c1c896a752a96be81a00d5c812118ec0e07"
+    },
+    {
+      "name": "roundhill-meta-notice",
+      "accession": "0000894189-22-000256",
+      "form": "497",
+      "accepted_at_utc": "2022-01-14T21:30:46+00:00",
+      "url": "https://www.sec.gov/Archives/edgar/data/1683471/0000894189-22-000256.txt",
+      "sha256": "8ffb20906da3dc01c8de31b3fc9691f5e7fbfd363982f0acb2ba49f021e9236e"
+    },
+    {
+      "name": "paramount-ticker-change",
+      "accession": "0000813828-22-000011",
+      "form": "8-K",
+      "accepted_at_utc": "2022-02-18T22:05:07+00:00",
+      "url": "https://www.sec.gov/Archives/edgar/data/813828/0000813828-22-000011.txt",
+      "sha256": "9d7db1953af321183b4f85d71a019e831d899c4ab312826f79878b902d3bcb2a"
+    },
+    {
+      "name": "ball-ticker-change",
+      "accession": "0000009389-22-000010",
+      "form": "8-K",
+      "accepted_at_utc": "2022-05-03T15:43:22+00:00",
+      "url": "https://www.sec.gov/Archives/edgar/data/9389/0000009389-22-000010.txt",
+      "sha256": "4323277e298f460dbd1613ea37c31497c0377834a8e294e9ae683f87b77362f3"
+    },
+    {
+      "name": "meta-platforms-ticker-change",
+      "accession": "0001326801-22-000070",
+      "form": "8-K",
+      "accepted_at_utc": "2022-05-31T20:18:52+00:00",
+      "url": "https://www.sec.gov/Archives/edgar/data/1326801/0001326801-22-000070.txt",
+      "sha256": "508c7e9504b2c51a4cfad3aaa15ebffbc0f2786b14203af3ebb6b89893326e39"
+    },
+    {
+      "name": "elevance-ticker-change",
+      "accession": "0001528621-22-000997",
+      "form": "497",
+      "accepted_at_utc": "2022-06-28T15:05:43+00:00",
+      "url": "https://www.sec.gov/Archives/edgar/data/1880539/0001528621-22-000997.txt",
+      "sha256": "9f67ceb5ee554c6a4f5534530a62d689e1a16e380f2192a786bee9dea3eda44d"
+    },
+    {
+      "name": "elevance-quarterly-report",
+      "accession": "0001156039-22-000084",
+      "form": "10-Q",
+      "accepted_at_utc": "2022-10-19T16:38:21+00:00",
+      "url": "https://www.sec.gov/Archives/edgar/data/1156039/0001156039-22-000084.txt",
+      "sha256": "96e6e59709b9367a85ec39c9199189a4742620cb83941f67f8b03c5fb23a33dd"
+    },
+    {
+      "name": "gen-ticker-change",
+      "accession": "0001104659-22-115277",
+      "form": "8-K",
+      "accepted_at_utc": "2022-11-07T17:34:41+00:00",
+      "url": "https://www.sec.gov/Archives/edgar/data/849399/0001104659-22-115277.txt",
+      "sha256": "a4732aaa030033aebda1d508bed1742e237694dc97fdb1a71f9af02f20d95d83"
+    },
+    {
+      "name": "roundhill-cusip-corroboration",
+      "accession": "0001695664-22-000005",
+      "form": "13F-HR",
+      "accepted_at_utc": "2022-04-25T15:08:00+00:00",
+      "url": "https://www.sec.gov/Archives/edgar/data/1695664/0001695664-22-000005.txt",
+      "sha256": "6c9ede6b8271715b1d58f57fa02ebb6410a6ea16324cfad8ca58da686544e8ad"
+    }
+  ],
+  "consolidated_market_bars_verified": false,
+  "complete_listing_intervals_verified": false,
+  "historical_market_replay_completed": false
+}
