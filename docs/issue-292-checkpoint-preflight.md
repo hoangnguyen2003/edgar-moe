@@ -472,6 +472,24 @@ so the date and filename count can be replayed.
 [Common Crawl index](https://index.commoncrawl.org/) ·
 [Archive receipt](../ops/issue292/cta-directory-capture-20261130.json)
 
+### December 22 CTA file corroboration
+
+A firsthand report posted on December 28, 2022 at **02:40:50 UTC** linked the
+exact December 22 CTA end-of-day CSV on the historical NYSE host and described
+reading it. The archived comment records no edit and was collected on January
+6, 2023. The current NYSE file returns HTTP 200 on HEAD with a 35,158,759-byte
+content length and a December 23, 2022 02:22:53 UTC last-modified time.
+[Contemporaneous report](https://www.reddit.com/r/algotrading/comments/zwwufb/finding_accurate_historical_data_is_hard/j1xepdf/) ·
+[Archived comment metadata](https://api.pullpush.io/reddit/search/comment/?ids=j1xepdf) ·
+[CTA archive](https://ftp.nyse.com/cts_summary_files/)
+
+The report corroborates availability of the named file on one of the 14 dates
+beyond the Common Crawl capture. Verifying the exact bytes and revision history
+for the replay still requires independent archive evidence and a source-use
+decision. The public receipt contains timestamp metadata, file headers and
+the digest of the privately retained archive response.
+[Corroboration receipt](../ops/issue292/cta-dec22-corroboration-20261201.json)
+
 ### Nasdaq volume archives and Tape C
 
 Nasdaq Trader lists one Nasdaq-listed volume workbook for each month of 2022.
