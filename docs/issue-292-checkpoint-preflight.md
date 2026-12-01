@@ -284,7 +284,13 @@ history, and the transformation from the retained archive to the replay inputs.
   For schema version 3, each interval includes `listing_tape` with `A`, `B`,
   or `C`. Begin a new interval when the primary listing moves to another tape,
   including when the symbol and CUSIP carry forward. Pin the evidence for the
-  boundary in the source review.
+  boundary in the source review. For the fixed December 2022 roster, the
+  replay checks the six verified ticker changes below against every closed
+  session in the lookback and the cutoff date. It refuses omissions and
+  symbol mismatches even when the submitted bars agree with the submitted
+  intervals. It refuses WBD listings before the new common stock first traded
+  on April 11. Version 3 also checks Evergy's Tape A to Tape C change on
+  December 28. Missing bars are still counted separately from listed sessions.
 - `daily-bars.json` maps the archive security IDs to arrays of
   `session`, `symbol`, `close`, `volume` and `available_by` objects. An empty
   series explicitly accounts for a member whose reviewed archive has no bars.

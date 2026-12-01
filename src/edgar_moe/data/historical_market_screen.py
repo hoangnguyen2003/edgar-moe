@@ -12,6 +12,7 @@ from typing import Any
 import pandas_market_calendars as mcal
 
 from edgar_moe.data.historical_identity import instant, valid_cusip
+from edgar_moe.data.historical_successor_identity import SOURCE_ROSTER_SHA256
 from edgar_moe.data.refresh import UniverseMember
 from edgar_moe.data.universe import screen_liquid_universe
 from edgar_moe.utils.time import NEW_YORK
@@ -20,6 +21,18 @@ _SYMBOL = re.compile(r"[A-Z][A-Z0-9.-]{0,14}")
 _ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:-]{0,100}")
 _ANCHORED = {"pre_cutoff_SEC_identity_anchored", "pre_cutoff_FDIC_SEC_identity_anchored"}
 _TAPES = {"A", "B", "C"}
+# Source commitments are retained in ops/issue292/sec-ticker-boundaries-20261201.json
+# and ops/issue292/sec-delisting-notices-20261201.json.
+_FIXED_TICKER_CHANGES = {
+    "WTW": ("WLTW", date(2022, 1, 10)),
+    "PARA": ("VIAC", date(2022, 2, 17)),
+    "BALL": ("BLL", date(2022, 5, 10)),
+    "META": ("FB", date(2022, 6, 9)),
+    "ELV": ("ANTM", date(2022, 6, 28)),
+    "GEN": ("NLOK", date(2022, 11, 8)),
+}
+_WBD_FIRST_SESSION = date(2022, 4, 11)
+_EVERGY_TRANSFER = date(2022, 12, 28)
 
 
 def _date(value: Any) -> date:
@@ -159,6 +172,39 @@ def _listing_intervals(
     return by_security
 
 
+def _verify_fixed_listing_history(
+    symbol: str, periods: list[Listing], listing_days: set[date], *, require_tape: bool
+) -> None:
+    if change := _FIXED_TICKER_CHANGES.get(symbol):
+        previous, effective = change
+        if any(
+            not any(
+                period.includes(day) and period.symbol == (previous if day < effective else symbol)
+                for period in periods
+            )
+            for day in listing_days
+        ):
+            raise ValueError("historical_market_fixed_ticker_history_mismatch")
+
+    if symbol == "WBD" and any(period.start < _WBD_FIRST_SESSION for period in periods):
+        raise ValueError("historical_market_fixed_listing_predates_first_session")
+
+    if (
+        require_tape
+        and symbol == "EVRG"
+        and any(
+            not any(
+                period.includes(day)
+                and period.symbol == symbol
+                and period.tape == ("A" if day < _EVERGY_TRANSFER else "C")
+                for period in periods
+            )
+            for day in listing_days
+        )
+    ):
+        raise ValueError("historical_market_fixed_listing_tape_mismatch")
+
+
 def _screen_bars(
     raw: Any,
     listings: dict[str, list[Listing]],
@@ -168,6 +214,7 @@ def _screen_bars(
     screen_date: date,
     *,
     require_tape: bool,
+    verify_fixed_history: bool,
 ) -> tuple[dict[str, list[dict[str, Any]]], dict[str, int]]:
     if not isinstance(raw, dict) or set(raw) != set(listings):
         raise ValueError("historical_market_incomplete_bar_inputs")
@@ -179,6 +226,7 @@ def _screen_bars(
         for session, close in schedule["market_close"].items()
         if close <= archive_release
     }
+    listing_days = set(closes) | {screen_date}
     listed_closed_sessions = 0
     admitted_bar_sessions = 0
     candidates_missing_bar_sessions = 0
@@ -186,6 +234,9 @@ def _screen_bars(
     if require_tape:
         fields.add("source_tape")
     for archive_id, periods in listings.items():
+        symbol = cohort[periods[0].cusip].symbol
+        if verify_fixed_history:
+            _verify_fixed_listing_history(symbol, periods, listing_days, require_tape=require_tape)
         series = raw[archive_id]
         if not isinstance(series, list) or len(series) > (screen_date - lookback).days + 1:
             raise ValueError("historical_market_invalid_bar_count")
@@ -211,7 +262,7 @@ def _screen_bars(
                 raise ValueError("historical_market_unbound_duplicate_or_late_bar")
             days.add(day)
             bars.append({"t": day.isoformat(), "c": bar["close"], "v": bar["volume"]})
-        by_symbol[cohort[periods[0].cusip].symbol] = bars
+        by_symbol[symbol] = bars
         listed_sessions = sum(any(period.includes(day) for period in periods) for day in closes)
         listed_closed_sessions += listed_sessions
         admitted_bar_sessions += len(days)
@@ -267,7 +318,15 @@ def replay_historical_screen(
     ):
         raise ValueError("historical_market_listing_predates_successor")
     normalized, coverage = _screen_bars(
-        bars, intervals, cohort, lookback, archive_release, screen_date, require_tape=require_tape
+        bars,
+        intervals,
+        cohort,
+        lookback,
+        archive_release,
+        screen_date,
+        require_tape=require_tape,
+        verify_fixed_history=identity["binding"].get("source_roster_sha256")
+        == SOURCE_ROSTER_SHA256,
     )
     ranked, counts = screen_liquid_universe(
         list(cohort.values()),
