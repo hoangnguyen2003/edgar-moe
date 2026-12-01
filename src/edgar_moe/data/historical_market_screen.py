@@ -19,6 +19,7 @@ from edgar_moe.utils.time import NEW_YORK
 _SYMBOL = re.compile(r"[A-Z][A-Z0-9.-]{0,14}")
 _ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:-]{0,100}")
 _ANCHORED = {"pre_cutoff_SEC_identity_anchored", "pre_cutoff_FDIC_SEC_identity_anchored"}
+_TAPES = {"A", "B", "C"}
 
 
 def _date(value: Any) -> date:
@@ -42,6 +43,7 @@ class Listing:
     symbol: str
     start: date
     end: date
+    tape: str | None
 
     def includes(self, session: date) -> bool:
         return self.start <= session < self.end
@@ -94,23 +96,34 @@ def _disjoint(periods: list[Listing]) -> None:
 
 
 def _listing_intervals(
-    raw: Any, cohort: dict[str, UniverseMember], archive_release: datetime, screen_date: date
+    raw: Any,
+    cohort: dict[str, UniverseMember],
+    archive_release: datetime,
+    screen_date: date,
+    *,
+    require_tape: bool,
 ) -> dict[str, list[Listing]]:
     if not isinstance(raw, list) or not len(cohort) <= len(raw) <= 10 * len(cohort):
         raise ValueError("historical_market_listing_count")
     by_security: dict[str, list[Listing]] = defaultdict(list)
     by_symbol: dict[str, list[Listing]] = defaultdict(list)
+    fields = {
+        "archive_security_id",
+        "cusip",
+        "symbol",
+        "valid_from",
+        "valid_before",
+        "available_by",
+    }
+    if require_tape:
+        fields.add("listing_tape")
     for row in raw:
-        if not isinstance(row, dict) or set(row) != {
-            "archive_security_id",
-            "cusip",
-            "symbol",
-            "valid_from",
-            "valid_before",
-            "available_by",
-        }:
+        if not isinstance(row, dict) or set(row) != fields:
             raise ValueError("historical_market_listing_fields")
         archive_id, cusip, symbol = (row[k] for k in ("archive_security_id", "cusip", "symbol"))
+        tape = row.get("listing_tape")
+        if require_tape and (not isinstance(tape, str) or tape not in _TAPES):
+            raise ValueError("historical_market_invalid_listing_tape")
         start = _date(row["valid_from"])
         end = date.max if row["valid_before"] is None else _date(row["valid_before"])
         if (
@@ -125,7 +138,7 @@ def _listing_intervals(
             or instant(row["available_by"]) > archive_release
         ):
             raise ValueError("historical_market_invalid_or_late_listing")
-        period = Listing(cusip, symbol, start, end)
+        period = Listing(cusip, symbol, start, end, tape)
         by_security[archive_id].append(period)
         by_symbol[symbol].append(period)
     for periods in by_symbol.values():
@@ -153,6 +166,8 @@ def _screen_bars(
     lookback: date,
     archive_release: datetime,
     screen_date: date,
+    *,
+    require_tape: bool,
 ) -> tuple[dict[str, list[dict[str, Any]]], dict[str, int]]:
     if not isinstance(raw, dict) or set(raw) != set(listings):
         raise ValueError("historical_market_incomplete_bar_inputs")
@@ -167,6 +182,9 @@ def _screen_bars(
     listed_closed_sessions = 0
     admitted_bar_sessions = 0
     candidates_missing_bar_sessions = 0
+    fields = {"session", "symbol", "available_by", "close", "volume"}
+    if require_tape:
+        fields.add("source_tape")
     for archive_id, periods in listings.items():
         series = raw[archive_id]
         if not isinstance(series, list) or len(series) > (screen_date - lookback).days + 1:
@@ -174,13 +192,7 @@ def _screen_bars(
         days: set[date] = set()
         bars = []
         for bar in series:
-            if not isinstance(bar, dict) or set(bar) != {
-                "session",
-                "symbol",
-                "available_by",
-                "close",
-                "volume",
-            }:
+            if not isinstance(bar, dict) or set(bar) != fields:
                 raise ValueError("historical_market_invalid_bar_fields")
             day, available = _date(bar["session"]), instant(bar["available_by"])
             if (
@@ -190,7 +202,10 @@ def _screen_bars(
                 or not _number(bar["close"], minimum=0)
                 or not _number(bar["volume"], minimum=0, inclusive=True)
                 or not any(
-                    period.includes(day) and period.symbol == bar["symbol"] for period in periods
+                    period.includes(day)
+                    and period.symbol == bar["symbol"]
+                    and period.tape == bar.get("source_tape")
+                    for period in periods
                 )
             ):
                 raise ValueError("historical_market_unbound_duplicate_or_late_bar")
@@ -234,9 +249,12 @@ def replay_historical_screen(
         or not _number(price, minimum=0)
     ):
         raise ValueError("historical_market_screen_policy")
-    intervals = _listing_intervals(listings, cohort, archive_release, screen_date)
+    require_tape = policy.get("schema_version") == 3
+    intervals = _listing_intervals(
+        listings, cohort, archive_release, screen_date, require_tape=require_tape
+    )
     normalized, coverage = _screen_bars(
-        bars, intervals, cohort, lookback, archive_release, screen_date
+        bars, intervals, cohort, lookback, archive_release, screen_date, require_tape=require_tape
     )
     ranked, counts = screen_liquid_universe(
         list(cohort.values()),

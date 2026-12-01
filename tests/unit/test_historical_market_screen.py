@@ -92,6 +92,60 @@ def inputs():
     return identity, listings, bars, policy
 
 
+@pytest.fixture
+def tape_inputs(inputs):
+    _, listings, bars, policy = inputs
+    policy["schema_version"] = 3
+    for row in listings:
+        row["listing_tape"] = "A"
+    for series in bars.values():
+        for row in series:
+            row["source_tape"] = "A"
+
+    # The same security and ticker move from a CTA exchange to Nasdaq.
+    predecessor = listings[1]
+    predecessor["valid_before"] = "2022-12-28"
+    listings.append(
+        listing("id-B", "000000026", "ALFA.B", start="2022-12-28") | {"listing_tape": "C"}
+    )
+    bars["id-B"][1]["source_tape"] = "C"
+    return inputs
+
+
+def test_listing_tape_binds_both_sides_of_a_same_symbol_transfer(tape_inputs):
+    selected, counts = replay_historical_screen(*tape_inputs)
+    assert [item["symbol"] for item in selected] == ["ALFA.B", "BETA"]
+    assert selected[0]["screen_sessions"] == 2
+    assert counts["listed_closed_sessions"] == 13
+
+
+@pytest.mark.parametrize(
+    ("case", "reason"),
+    [
+        ("prior_tape_after_transfer", "unbound_duplicate_or_late_bar"),
+        ("new_tape_before_transfer", "unbound_duplicate_or_late_bar"),
+        ("missing_listing_tape", "listing_fields"),
+        ("missing_bar_tape", "invalid_bar_fields"),
+        ("unknown_listing_tape", "invalid_listing_tape"),
+    ],
+)
+def test_refuses_unbound_listing_tape_inputs(tape_inputs, case, reason):
+    _, listings, bars, _ = tape_inputs
+    if case == "prior_tape_after_transfer":
+        bars["id-B"][1]["source_tape"] = "A"
+    elif case == "new_tape_before_transfer":
+        bars["id-B"][0]["source_tape"] = "C"
+    elif case == "missing_listing_tape":
+        listings[1].pop("listing_tape")
+    elif case == "missing_bar_tape":
+        bars["id-B"][1].pop("source_tape")
+    else:
+        listings[1]["listing_tape"] = "invalid"
+
+    with pytest.raises(ValueError, match=reason):
+        replay_historical_screen(*tape_inputs)
+
+
 def test_preserves_share_classes_and_uses_the_dated_symbol_for_each_session(inputs):
     selected, counts = replay_historical_screen(*inputs)
     assert [item["symbol"] for item in selected] == ["ALFA.B", "BETA"]
@@ -230,6 +284,21 @@ def test_report_is_row_free_and_private_selection_matches_commitment(tmp_path, m
     private_file = args.output_dir / "selection.json"
     assert digest(private_file.read_bytes()) == report["selected_members_sha256"]
     assert private_file.stat().st_mode & 0o777 == 0o600
+
+
+def test_tape_bound_report_retains_the_package_version(tmp_path, monkeypatch, tape_inputs):
+    args, identity = write_fixture(tmp_path / "inputs", tape_inputs)
+    monkeypatch.setattr(command, "ARTIFACT_ROOT", tmp_path)
+    monkeypatch.setattr(command, "replay_identity", lambda _: (identity, "a" * 64, "b" * 64))
+
+    report = command.assess(args)
+
+    assert report["schema_version"] == 3
+    assert report["screen_counts"]["admitted_bar_sessions"] == 6
+    assert report["listing_intervals_sha256"] == digest(
+        (args.inputs / "listing-intervals.json").read_bytes()
+    )
+    assert report["daily_bars_sha256"] == digest((args.inputs / "daily-bars.json").read_bytes())
 
 
 @pytest.mark.parametrize(

@@ -252,7 +252,7 @@ under ignored `data/artifacts` in owner-only files. The review covers the
 market source version, permissions, the source's publication and revision
 history, and the transformation from the retained archive to the replay inputs.
 
-- `review.json` uses schema version 2 and scope
+- `review.json` uses schema version 3 for a tape-bound replay and scope
   `private_historical_market_screen_replay`. It binds
   `identity_result_sha256`, `source_version`, `source_available_by`,
   `source_captured_at`, `source_release_evidence_sha256`,
@@ -274,12 +274,19 @@ history, and the transformation from the retained archive to the replay inputs.
   Use a null end for an open interval. The reviewed record must support when the
   interval became available by the bound archive release. The cutoff mapping
   must match the issuer filing's share-class CUSIP and the snapshot symbol.
+  For schema version 3, each interval includes `listing_tape` with `A`, `B`,
+  or `C`. Begin a new interval when the primary listing moves to another tape,
+  including when the symbol and CUSIP carry forward. Pin the evidence for the
+  boundary in the source review.
 - `daily-bars.json` maps the archive security IDs to arrays of
   `session`, `symbol`, `close`, `volume` and `available_by` objects. An empty
   series explicitly accounts for a member whose reviewed archive has no bars.
   Use contemporaneous USD prices and share volumes with their original units.
   Each bar must fall within its listing interval and have been available after
-  the session close and by the bound archive release.
+  the session close and by the bound archive release. Version 3 includes the
+  archive's `source_tape` on each bar and checks it against the active listing
+  interval on that session. Version 2 packages still replay with their original
+  symbol and interval checks. The report records the version used.
 
 The replay's `screen_counts` includes the number of candidate-session positions
 covered by reviewed listing intervals and closed by the archive release
@@ -431,6 +438,34 @@ The public direct-fork API listed 45 entries with last-write times, the
 earliest of which was May 10, 2023. These timestamps describe the latest
 write to each fork. Creation times and the original publication timestamp for
 the exact December revision remain unverified. [DoltHub database and fork API](https://www.dolthub.com/docs/products/dolthub/api/v2/database/)
+
+## Dated listing and share-class changes, December 1, 2026
+
+The four 2022 SEC quarterly master indexes returned 57 Form 25-series filings
+for issuers in the hash-bound 503-security cohort through the cutoff. The
+audit verified each accession and acceptance time against its complete
+submission and identified eight notices describing common shares across six
+issuers. A Form 25 is class-specific. The review used contemporaneous
+registration and current reports to establish the trading boundaries below.
+The receipt binds the cohort, index bytes and filing commitments without
+including the private notice manifest.
+[SEC index documentation](https://www.sec.gov/search-filings/edgar-search-assistance/accessing-edgar-data) ·
+[Delisting audit receipt](../ops/issue292/sec-delisting-notices-20261201.json)
+
+| Issuer | Dated evidence for the archive join |
+| --- | --- |
+| Evergy | The last NYSE session for EVRG was December 27. Nasdaq approved the same common class for listing and trading moved at the December 28 open. A consolidated bar for the December 28 session belongs to Tape C, with its own release evidence. [Transfer notice](https://www.sec.gov/Archives/edgar/data/1711269/000119312522305429/d367671d8k.htm) · [Nasdaq registration](https://www.sec.gov/Archives/edgar/data/1711269/000119312522312654/d441142d8a12b.htm) · [Exchange certification](https://www.sec.gov/Archives/edgar/data/1711269/000135445722000785/8A_Cert_EVRG.pdf) |
+| Federal Realty | The January 1 reorganization introduced a successor common security with a new CUSIP before the first 2022 trading session. The FRT symbol continued on NYSE. [Successor filing](https://www.sec.gov/Archives/edgar/data/34903/000119312522000302/d231372d8k12b.htm) |
+| Welltower | The April 1 holding-company reorganization preserved WELL trading on NYSE and kept the common stock's CUSIP. The successor filing documents continuity. [Successor filing](https://www.sec.gov/Archives/edgar/data/766704/000119312522092900/d295886d8k12b.htm) |
+| Warner Bros. Discovery | The three Discovery common classes ceased trading after April 8. WBD began trading on Nasdaq on April 11 as the combined company's common stock. Preserve the separate predecessor histories and use April 11 as the start for WBD bars. [Combination filing](https://www.sec.gov/Archives/edgar/data/1437107/000119312522103051/d328161d8k.htm) |
+| Jacobs Solutions | The successor began trading on August 29 under the same J symbol with a new CUSIP. The cutoff common security's archive join starts with the successor. [Successor filing](https://www.sec.gov/Archives/edgar/data/52988/000119312522232264/d373758d8k12g3.htm) |
+| Constellation Brands | The November 10 reclassification removed Class B. The cohort's Class A shares continued trading as STZ. [Reclassification filing](https://www.sec.gov/Archives/edgar/data/16918/000119312522282062/d302868d8k.htm) |
+
+The notice search supplies dated boundaries for these cases. Complete cohort
+listing intervals and independently dated, permitted market bars are still
+required for the screen. The availability check uses each candidate's listing
+date and tape, since point observations from earlier filings can span an
+exchange switch.
 
 ## Consolidated tape archive coverage, November 30, 2026
 

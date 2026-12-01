@@ -63,7 +63,7 @@ def verify_inputs(
         not isinstance(review, dict)
         or set(review) != _REVIEW_FIELDS
         or type(review["schema_version"]) is not int
-        or review["schema_version"] != 2
+        or review["schema_version"] not in (2, 3)
         or review["scope"] != "private_historical_market_screen_replay"
         or review["identity_result_sha256"] != identity_digest
         or not isinstance(review["source_version"], str)
@@ -160,7 +160,7 @@ def assess(args: argparse.Namespace) -> dict[str, Any]:
     )
     selection_bytes = canonical_bytes(selected) + b"\n"
     result = {
-        "schema_version": 2,
+        "schema_version": policy["schema_version"],
         "status": "historical_screen_replay_verified",
         "scope": "offline_replay_of_reviewed_inputs",
         "identity_result_sha256": verified_digest,
