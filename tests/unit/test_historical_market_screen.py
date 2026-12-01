@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from edgar_moe.data import historical_market_screen as market
 from edgar_moe.data import historical_successor_identity as successors
 from edgar_moe.data.historical_market_screen import replay_historical_screen
 from edgar_moe.data.screen_inputs import canonical_bytes
@@ -145,6 +146,70 @@ def test_refuses_unbound_listing_tape_inputs(tape_inputs, case, reason):
 
     with pytest.raises(ValueError, match=reason):
         replay_historical_screen(*tape_inputs)
+
+
+def test_fixed_ticker_history_matches_verified_filing_boundaries():
+    receipt = json.loads(Path("ops/issue292/sec-ticker-boundaries-20261201.json").read_text())
+    assert {
+        symbol: (previous, effective.isoformat())
+        for symbol, (previous, effective) in market._FIXED_TICKER_CHANGES.items()
+    } == {
+        change["new_symbol"]: (change["previous_symbol"], change["first_new_symbol_session"])
+        for change in receipt["effective_changes"]
+    }
+
+
+@pytest.mark.parametrize("case", ["valid", "retrospective", "gap", "after_rename"])
+def test_fixed_cohort_replay_checks_the_known_ticker_history(inputs, monkeypatch, tmp_path, case):
+    identity, listings, bars, policy = inputs
+    monkeypatch.setattr(market, "SOURCE_ROSTER_SHA256", identity["binding"]["source_roster_sha256"])
+    identity["binding"]["members"][2]["symbol_at_snapshot"] = "GEN"
+    identity["results"][2]["anchor"]["symbol_at_cutoff"] = "GEN"
+    previous = listing("id-C", "000000034", "NLOK", end="2022-11-08")
+    current = listing("id-C", "000000034", "GEN", start="2022-11-08")
+    listings[2:4] = [previous, current]
+    policy["lookback_start"] = "2022-11-07"
+    bars["id-C"] = [bar("2022-11-07", "NLOK", 200), bar("2022-12-28", "GEN", 200)]
+
+    if case == "retrospective":
+        previous["symbol"] = "GEN"
+        bars["id-C"][0]["symbol"] = "GEN"
+    elif case in {"gap", "after_rename"}:
+        listings.remove(previous)
+        bars["id-C"][0] = bar("2022-12-27", "GEN", 200)
+        if case == "after_rename":
+            policy["lookback_start"] = "2022-12-27"
+
+    args, _ = write_fixture(tmp_path / "inputs", inputs)
+    monkeypatch.setattr(command, "ARTIFACT_ROOT", tmp_path)
+    monkeypatch.setattr(command, "replay_identity", lambda _: (identity, "a" * 64, "b" * 64))
+    if case in {"retrospective", "gap"}:
+        with pytest.raises(ValueError, match="historical_market_fixed_ticker_history_mismatch"):
+            command.assess(args)
+    else:
+        report = command.assess(args)
+        assert report["screen_counts"]["selected"] == 2
+        assert report["historical_membership_verified"] is False
+
+
+@pytest.mark.parametrize("new_tape", ["A", "C"])
+def test_fixed_cohort_replay_binds_evergys_transfer_to_its_actual_tapes(
+    tape_inputs, monkeypatch, new_tape
+):
+    identity, listings, bars, _ = tape_inputs
+    monkeypatch.setattr(market, "SOURCE_ROSTER_SHA256", identity["binding"]["source_roster_sha256"])
+    identity["binding"]["members"][1]["symbol_at_snapshot"] = "EVRG"
+    identity["results"][1]["anchor"]["symbol_at_cutoff"] = "EVRG"
+    listings[1]["symbol"] = listings[-1]["symbol"] = "EVRG"
+    listings[-1]["listing_tape"] = new_tape
+    bars["id-B"][0]["symbol"] = bars["id-B"][1]["symbol"] = "EVRG"
+    bars["id-B"][1]["source_tape"] = new_tape
+    if new_tape == "A":
+        with pytest.raises(ValueError, match="historical_market_fixed_listing_tape_mismatch"):
+            replay_historical_screen(*tape_inputs)
+    else:
+        selected, _ = replay_historical_screen(*tape_inputs)
+        assert selected[0]["symbol"] == "EVRG"
 
 
 def test_preserves_share_classes_and_uses_the_dated_symbol_for_each_session(inputs):
