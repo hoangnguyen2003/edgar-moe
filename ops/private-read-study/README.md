@@ -292,9 +292,18 @@ paths and each receipt hash, excludes manual setup runs, retains
 failed/missing/duplicate hours, and separates collector commit, route, pair
 phase, cache, provider startup, database-pair state and process cohorts.
 
-The final packet contains readable and JSON p50/p95/p99/error summaries,
-the original receipts and a separate native local reference. It attaches
-hosted setup plans when a `restart-*` setup packet supplies an
+The final packet contains Markdown and JSON p50/p95/p99 summaries, per-cohort
+HTTP/contract error counts and rates, and the original receipts. The local
+references include the native Postgres service timings for all four routes
+and the [original #289 SQLite benchmark](../../reports/forward_read_path_benchmark.json)
+for performance. The SQLite archive reports five cache-cleared samples with
+p50, p95 and exception count, and twenty warm samples with p50. The report
+leaves unrecorded statistics blank, including SQLite p99. It describes the
+different percentile methods and error definitions for those samples and
+hosted HTTP. Clearing the local bootstrap cache gives no evidence about
+serverless startup or database resume.
+
+The finalizer attaches hosted setup plans when a `restart-*` setup packet supplies an
 `observer-target.json` matching the start, expiry, policy hash and deployment
 host hash, and its `SHA256SUMS` verifies both that receipt and `plans.json`.
 The plans must carry the same policy and verify SELECT-only setup with zero

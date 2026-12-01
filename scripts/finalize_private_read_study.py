@@ -42,6 +42,7 @@ BASELINE = (
     ROOT
     / "ops/private-read-study/evidence/performance-preparation-20261106/prepared-local-baseline.json"
 )
+ORIGINAL_BENCHMARK = ROOT / "reports/forward_read_path_benchmark.json"
 SETUP_EVIDENCE = ROOT / "ops/private-read-study/evidence"
 ROUTES = ("status", "forecasts", "ticker-filter", "performance")
 FILES = {
@@ -364,6 +365,7 @@ def summarize(
             | {
                 "attempts": len(samples),
                 "errors": len(samples) - len(good),
+                "error_rate": (len(samples) - len(good)) / len(samples),
                 "quantiles_us": metrics,
             }
         )
@@ -453,7 +455,7 @@ def markdown(report: dict[str, Any]) -> str:
         "",
         "Successful hosted HTTP latency (milliseconds, nearest-rank; each row retains its own sample count):",
         "",
-        "| Collector | Route | Phase | Edge | Provider | Database pair | Process | N | p50 | p95 | p99 | Errors |",
+        "| Collector | Route | Phase | Edge | Provider | Database pair | Process | N | p50 | p95 | p99 | HTTP/contract errors |",
         "| --- | --- | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |",
     ]
     for row in report["cohorts"]:
@@ -475,11 +477,36 @@ def markdown(report: dict[str, Any]) -> str:
                     row["database_pair_cohort"],
                     row["process"],
                     *values,
-                    str(row["errors"]),
+                    f"{row['errors']}/{row['attempts']} ({row['error_rate']:.1%})",
                 ]
             )
             + " |"
         )
+    if benchmark := report.get("original_sqlite_reference"):
+        lines += [
+            "",
+            f"Original #289 local SQLite benchmark ({benchmark['date']}, after optimization). Compare only with the hosted performance route above.",
+            "",
+            "| Performance series | N | p50 (ms) | p95 (ms) | p99 (ms) | Exceptions |",
+            "| --- | ---: | ---: | ---: | ---: | ---: |",
+        ]
+        for series in benchmark["series"]:
+            timings = [
+                f"{series[key]:.3f}" if series[key] is not None else "—"
+                for key in ("p50_ms", "p95_ms", "p99_ms")
+            ]
+            rate = series["exception_rate"]
+            errors = (
+                f"{series['exceptions']}/{series['samples']} ({rate:.1%})"
+                if rate is not None
+                else "—"
+            )
+            lines.append(
+                "| "
+                + " | ".join([series["label"], str(series["samples"]), *timings, errors])
+                + " |"
+            )
+        lines += ["", *("- " + limit for limit in benchmark["comparison_limits"])]
     lines += [
         "",
         "The JSON retains preparation, connection, integrity, service, snapshot and lifecycle distributions separately. Preparation CPU is included in HTTP/lifecycle latency.",
@@ -576,6 +603,44 @@ def collect(
     raise Refusal("run_listing_bound_exceeded")
 
 
+def original_sqlite_reference(benchmark: dict[str, Any]) -> dict[str, Any]:
+    after = benchmark["after"]
+    environment = benchmark["environment"]
+    cold_samples = environment["cold_interval_samples"]
+    cold_exceptions = after["performance_cold_interval_errors"]
+    return {
+        "date": benchmark["date"],
+        "scope": benchmark["scope"],
+        "hosted_route_for_context": "performance",
+        "environment": environment,
+        "series": [
+            {
+                "label": "Bootstrap cache cleared",
+                "samples": cold_samples,
+                "p50_ms": after["performance_cold_interval_p50_ms"],
+                "p95_ms": after["performance_cold_interval_p95_ms"],
+                "p99_ms": None,
+                "exceptions": cold_exceptions,
+                "exception_rate": cold_exceptions / cold_samples,
+            },
+            {
+                "label": "Bootstrap cache warm",
+                "samples": environment["warm_samples_per_route"],
+                "p50_ms": after["performance_warm_p50_ms"],
+                "p95_ms": None,
+                "p99_ms": None,
+                "exceptions": None,
+                "exception_rate": None,
+            },
+        ],
+        "comparison_limits": [
+            "The archive reports local performance timings only. Dashes indicate unreported statistics, including p99 and warm exception counts.",
+            "Clearing the local bootstrap cache measures interval computation. Hosted startup, edge, and database-resume labels measure different events.",
+            "SQLite ran sequentially in process on synthetic rows. Its interval p95 uses interpolation and its exceptions count differs from hosted HTTP/contract errors.",
+        ],
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-dir", required=True, type=Path)
@@ -590,17 +655,22 @@ def main() -> int:
         os.umask(0o077)
         args.output_dir.mkdir(mode=0o700, parents=True, exist_ok=False)
         records, missing = collect(env, args.output_dir)
-        if BASELINE.is_symlink():
+        if BASELINE.is_symlink() or ORIGINAL_BENCHMARK.is_symlink():
             raise Refusal("reference_symlink_refused")
         baseline = BASELINE.read_bytes()
+        benchmark = ORIGINAL_BENCHMARK.read_bytes()
         report = summarize(records, env, now, json.loads(baseline))
+        report["original_sqlite_reference"] = original_sqlite_reference(json.loads(benchmark))
         report["runs_without_valid_observation"] = missing
         if missing:
             report["status"] = "incomplete"
         references = args.output_dir / "references"
         references.mkdir(mode=0o700)
         report["window_setup_evidence"], matched = bound_setup_references(report)
-        reference_files = {BASELINE.name: baseline} | matched
+        reference_files = {
+            BASELINE.name: baseline,
+            ORIGINAL_BENCHMARK.name: benchmark,
+        } | matched
         for name, contents in reference_files.items():
             (references / name).write_bytes(contents)
         report["reference_sha256"] = {
