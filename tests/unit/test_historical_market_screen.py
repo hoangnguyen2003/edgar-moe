@@ -192,6 +192,25 @@ def test_fixed_cohort_replay_checks_the_known_ticker_history(inputs, monkeypatch
         assert report["historical_membership_verified"] is False
 
 
+@pytest.mark.parametrize("starts", ["2022-04-08", "2022-04-11"])
+def test_fixed_cohort_replay_refuses_predecessor_history_for_wbd(inputs, monkeypatch, starts):
+    identity, listings, bars, _ = inputs
+    monkeypatch.setattr(market, "SOURCE_ROSTER_SHA256", identity["binding"]["source_roster_sha256"])
+    identity["binding"]["members"][0]["symbol_at_snapshot"] = "WBD"
+    identity["results"][0]["anchor"]["symbol_at_cutoff"] = "WBD"
+    listings[0] = listing("id-A", "000000018", "WBD", start=starts)
+    for row in bars["id-A"]:
+        row["symbol"] = "WBD"
+    if starts == "2022-04-08":
+        with pytest.raises(
+            ValueError, match="historical_market_fixed_listing_predates_first_session"
+        ):
+            replay_historical_screen(*inputs)
+    else:
+        _, counts = replay_historical_screen(*inputs)
+        assert counts["admitted_bar_sessions"] == 6
+
+
 @pytest.mark.parametrize("new_tape", ["A", "C"])
 def test_fixed_cohort_replay_binds_evergys_transfer_to_its_actual_tapes(
     tape_inputs, monkeypatch, new_tape

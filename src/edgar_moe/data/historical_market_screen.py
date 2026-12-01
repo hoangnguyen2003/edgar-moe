@@ -31,6 +31,7 @@ _FIXED_TICKER_CHANGES = {
     "ELV": ("ANTM", date(2022, 6, 28)),
     "GEN": ("NLOK", date(2022, 11, 8)),
 }
+_WBD_FIRST_SESSION = date(2022, 4, 11)
 _EVERGY_TRANSFER = date(2022, 12, 28)
 
 
@@ -184,6 +185,9 @@ def _verify_fixed_listing_history(
             for day in listing_days
         ):
             raise ValueError("historical_market_fixed_ticker_history_mismatch")
+
+    if symbol == "WBD" and any(period.start < _WBD_FIRST_SESSION for period in periods):
+        raise ValueError("historical_market_fixed_listing_predates_first_session")
 
     if (
         require_tape

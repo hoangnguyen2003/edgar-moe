@@ -288,7 +288,8 @@ history, and the transformation from the retained archive to the replay inputs.
   replay checks the six verified ticker changes below against every closed
   session in the lookback and the cutoff date. It refuses omissions and
   symbol mismatches even when the submitted bars agree with the submitted
-  intervals. Version 3 also checks Evergy's Tape A to Tape C change on
+  intervals. It refuses WBD listings before the new common stock first traded
+  on April 11. Version 3 also checks Evergy's Tape A to Tape C change on
   December 28. Missing bars are still counted separately from listed sessions.
 - `daily-bars.json` maps the archive security IDs to arrays of
   `session`, `symbol`, `close`, `volume` and `available_by` objects. An empty
