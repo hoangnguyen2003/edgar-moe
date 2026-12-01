@@ -1,0 +1,106 @@
+{
+  "schema_version": 1,
+  "scope": "2022_sec_section_12b_registration_search_for_fixed_historical_cohort",
+  "cutoff_utc": "2022-12-28T23:23:50Z",
+  "source_roster_sha256": "9d9637f631c05d2bc4dbb3cb2d865ea44bc99bdb1bd047f7c2326f8e0554f1d6",
+  "candidate_securities": 503,
+  "candidate_issuers": 500,
+  "sec_quarterly_index_template": "https://www.sec.gov/Archives/edgar/full-index/2022/QTR{quarter}/master.idx",
+  "quarterly_index_receipts": [
+    {
+      "quarter": 1,
+      "sha256": "d6ff339e7f6fcae89eff6ab18b043344b8f69eab43758b9b8509e0a847014ff8",
+      "cohort_registration_count": 11
+    },
+    {
+      "quarter": 2,
+      "sha256": "d08c8af702f86fb4f0d485278247d406548d6b3ee420bd1ba0094973803b14c4",
+      "cohort_registration_count": 10
+    },
+    {
+      "quarter": 3,
+      "sha256": "50a8d3095093eeb99042b961b20b56e1198b4469dffba39f6465e86972b409c3",
+      "cohort_registration_count": 11
+    },
+    {
+      "quarter": 4,
+      "sha256": "04ecc4fe885bf2ccc2531fa849d1f12a8f0e20cb012fa37701c28e3b043e9fcf",
+      "cohort_registration_count": 7
+    }
+  ],
+  "verified_registration_count": 39,
+  "form_counts": {
+    "8-A12B": 37,
+    "8-A12B/A": 2
+  },
+  "cover_classification_counts": {
+    "common_shares": 3,
+    "corporate_units": 1,
+    "debt_or_guarantees": 26,
+    "preferred_or_depositary_shares": 8,
+    "purchase_rights": 1
+  },
+  "issuers_with_common_share_registrations": 2,
+  "verified_registration_manifest_sha256": "5e3af8ee0f628a198885cebc97625ec0c7104f0ea44fef3ef05c1ae027dc2782",
+  "common_share_registrations": [
+    {
+      "accession": "0001193125-22-093745",
+      "form": "8-A12B",
+      "url": "https://www.sec.gov/Archives/edgar/data/1437107/0001193125-22-093745.txt",
+      "accepted_at_utc": "2022-04-01T20:36:57Z",
+      "sha256": "678aae145721c38d75eedfea21f5ab58086d7756b59a01201350ca099f9b4a2b"
+    },
+    {
+      "accession": "0001193125-22-103064",
+      "form": "8-A12B/A",
+      "url": "https://www.sec.gov/Archives/edgar/data/1437107/0001193125-22-103064.txt",
+      "accepted_at_utc": "2022-04-12T21:25:29Z",
+      "sha256": "1be55e02e18edf70960585d118bc21510b74468035438fc0c4a8b2c3e8300fd2"
+    },
+    {
+      "accession": "0001193125-22-312654",
+      "form": "8-A12B",
+      "url": "https://www.sec.gov/Archives/edgar/data/1711269/0001193125-22-312654.txt",
+      "accepted_at_utc": "2022-12-27T21:30:53Z",
+      "sha256": "6ee631ed5e2d4480ffc720a814cb9e88f394bc63de0594a80caadc21e286a4d3"
+    }
+  ],
+  "regular_way_boundaries": [
+    {
+      "symbol": "CEG",
+      "when_issued_symbol": "CEGVV",
+      "when_issued_first_session_in_notice": "2022-01-19",
+      "first_regular_way_session": "2022-02-02",
+      "exchange_notice": {
+        "source_url": "https://www.nasdaqtrader.com/TraderNews.aspx?id=eca2022-5",
+        "sha256": "179b0af77785be6bb71293baccedbb82a2118a53cbfb9712dff20a9bab4e4636"
+      }
+    },
+    {
+      "symbol": "WBD",
+      "when_issued_symbol": "WBDWV",
+      "when_issued_first_session_in_notice": "2022-04-04",
+      "first_regular_way_session": "2022-04-11",
+      "exchange_notice": {
+        "source_url": "https://www.nasdaqtrader.com/TraderNews.aspx?id=ECA2022-63",
+        "sha256": "d5b845fbcd106c968cae298f7093c60bc21c9efcb623383612fa139369b5077a"
+      }
+    }
+  ],
+  "supplemental_filing_receipts": [
+    {
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1868275/0001104659-22-010603.txt",
+      "sha256": "f308779d99b0d5d919c7cfec35a7cd702020472e84c4f6f639e67ac71a3b3821",
+      "accepted_at_utc": "2022-02-02T12:13:19Z"
+    },
+    {
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1437107/0001354457-22-000217.txt",
+      "sha256": "c8816e6b073f3b446c757db206535e4d9bae6360811bf8a9df46eefa6432b3cc",
+      "accepted_at_utc": "2022-04-01T21:18:38Z",
+      "certification_pdf_sha256": "a0e3cb232bfa84ecf27971a7ebc3a5a4fc8747182b81da7c42243278decd764b"
+    }
+  ],
+  "market_data_provider_requests": 0,
+  "complete_listing_intervals_verified": false,
+  "market_rows_verified": false
+}
