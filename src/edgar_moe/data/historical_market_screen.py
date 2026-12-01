@@ -253,6 +253,19 @@ def replay_historical_screen(
     intervals = _listing_intervals(
         listings, cohort, archive_release, screen_date, require_tape=require_tape
     )
+    successor_starts = {
+        result["anchor"]["security_id"][6:]: _date(
+            result["anchor"]["successor_evidence"]["effective_date"]
+        )
+        for result in identity["results"]
+        if "successor_evidence" in result["anchor"]
+    }
+    if any(
+        period.start < successor_starts.get(period.cusip, date.min)
+        for periods in intervals.values()
+        for period in periods
+    ):
+        raise ValueError("historical_market_listing_predates_successor")
     normalized, coverage = _screen_bars(
         bars, intervals, cohort, lookback, archive_release, screen_date, require_tape=require_tape
     )

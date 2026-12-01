@@ -268,6 +268,13 @@ history, and the transformation from the retained archive to the replay inputs.
   verifier checks the private evidence bytes against the pinned digest.
   Review the evidence and source rights before pinning the package. Older
   review files lacking release evidence are refused.
+- The December 2022 fixed cohort also requires the complete SEC submissions
+  `successor-0001193125-22-000302.txt` and
+  `successor-0001193125-22-232264.txt` in the private input directory.
+  The replay pins the exact filings, checks their availability, and reads
+  the successor common CUSIPs. Listings for either new CUSIP must begin on
+  or after the filed reorganization date. The screen receipt commits to
+  both the original identity result and the reconciled identity.
 - `listing-intervals.json` is an array of
   `archive_security_id`, `cusip`, `symbol`, `valid_from`, `valid_before` and
   `available_by` objects. The interval is half-open over local market dates.
@@ -466,6 +473,44 @@ listing intervals and independently dated, permitted market bars are still
 required for the screen. The availability check uses each candidate's listing
 date and tape, since point observations from earlier filings can span an
 exchange switch.
+
+## Pre-cutoff mapping and successor CUSIPs, December 1, 2026
+
+GH Archive records a public push of the exact SEC CIK Mapper commit at
+**08:10:30 UTC on December 28, 2022**. The immutable CSV has 11,399 rows.
+It matches 501 of the 503 fixed-cohort members literally on CIK and ticker.
+Two more share classes match the same CIK with dash spellings for the
+cohort's dotted tickers. The exchange column lists 351 members on NYSE,
+151 on Nasdaq, and one on CBOE at that observation. The record shows
+Evergy on NYSE before the documented Nasdaq opening transfer later that
+day. The mapping provides a dated issuer, ticker, and exchange observation.
+The market replay still needs security-class CUSIPs and dated listings.
+[Public commit](https://github.com/jadchaar/sec-cik-mapper/commit/abfbca8f4b28ef779d068c97802970020cb82408) ·
+[SEC source and reuse guidance](https://www.sec.gov/about/webmaster-frequently-asked-questions)
+
+The full eligible SEC settlement audit spans **228 settlement dates**
+through November 30 and checks 1,354,517 records from 22 archives.
+All 503 anchored CUSIPs appear, and 501 literal ticker/CUSIP pairs appear.
+The two dotted tickers use compact share-class symbols in this source.
+Two literal ticker pairs earlier in the year point to predecessor CUSIPs
+for Federal Realty and Jacobs. Their 2022 successor filings and later
+settlement observations substantiate different cutoff CUSIPs. The private
+reconciliation changed those two anchors and preserved all 503 candidates.
+Source headers and settlement records supply discrete observations.
+Complete listing intervals and the original trading-bar vintages still
+require separate evidence. [SEC settlement archive](https://www.sec.gov/data/foiadocsfailsdatahtm) ·
+[Evidence commitments](../ops/issue292/successor-and-mapping-20261201.json)
+
+GH Archive also records a push of a Nasdaq website screener snapshot at
+**00:16:42 UTC on December 28**. The publisher's workflow captures the
+website screener, whose output would need separate data-use clearance for
+this research. That push was earlier than the nominal final Tape C summary
+for the December 27 trading session. The replay needs a source with verified
+consolidated close and volume definitions and release times. The corroboration
+used the workflow and publication metadata only.
+[Source workflow](https://github.com/rreichel3/US-Stock-Symbols/blob/e4a80146649935d7b7104efd586a8cb83721c14d/.github/workflows/fetch-stocks.yml) ·
+[Nasdaq terms](https://www.nasdaq.com/legal) ·
+[UTP output specification](https://www.utpplan.com/DOC/UtpBinaryOutputSpec-1.2a.pdf)
 
 ## Consolidated tape archive coverage, November 30, 2026
 
