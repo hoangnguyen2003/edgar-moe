@@ -1,0 +1,42 @@
+{
+  "checked_on_utc": "2026-11-30",
+  "screen_cutoff": "2022-12-28T23:23:50Z",
+  "directory_url": "https://ftp.nyse.com/cts_summary_files/",
+  "filename_pattern": "CTA.Summary.EODSUM.YYYYMMDD.csv",
+  "capture": {
+    "index": "https://index.commoncrawl.org/CC-MAIN-2022-49-index",
+    "captured_at": "2022-12-07T19:35:30Z",
+    "retrieval_http_status": 206,
+    "archived_http_status": 200,
+    "warc_url": "https://data.commoncrawl.org/crawl-data/CC-MAIN-2022-49/segments/1669446711218.21/warc/CC-MAIN-20221207185519-20221207215519-00561.warc.gz",
+    "offset": 303829682,
+    "length": 95905,
+    "gzip_sha256": "9f155dec97a76644fb0959e5ac9608c26195dedcf36b472f47b4bad742da4910",
+    "warc_block_digest": "sha1:XTSQVPELFC5KXKVNL7YJIYXPYMOPYZOW",
+    "warc_payload_digest": "sha1:C3OCBP5GX424L4TDPBZ2A2GTVNUNZVDQ",
+    "html_sha256": "0a5ffc87fcc06f1f0ff346a8ba7d0be568640bca8c52deae359a601546ffea7b",
+    "html_length": 1048576,
+    "warc_truncated": "length"
+  },
+  "session_inventory": {
+    "calendar": "NYSE",
+    "first_session": "2022-01-03",
+    "last_session": "2022-12-27",
+    "required_sessions": 248,
+    "sessions_listed_by_capture": 234,
+    "last_session_listed_by_capture": "2022-12-06",
+    "sessions_without_captured_listing": 14
+  },
+  "most_recent_captured_file_head": {
+    "session": "2022-12-06",
+    "http_status": 200,
+    "last_modified": "2022-12-07T02:24:47Z",
+    "content_length": 34569537,
+    "matches_archived_directory_length": true
+  },
+  "market_rows_downloaded": false,
+  "original_csv_bytes_verified": false,
+  "tape_c_verified": false,
+  "listing_intervals_verified": false,
+  "retention_and_research_use_review_complete": false
+}

@@ -453,6 +453,25 @@ files. Research and retention rights for the CTA files still need review.
 [Daily TAQ v3.3c](https://beta.nyse.com/publicdocs/nyse/data/Daily_TAQ_Client_Spec_v3.3c.pdf) ·
 [Aggregate metadata](../ops/issue292/cta-archive-coverage-20261130.json)
 
+### Contemporaneous CTA directory capture
+
+Common Crawl captured the NYSE directory at **19:35:30 UTC on December 7,
+2022**. The archived listing contains the exact CTA end-of-day summary
+filenames for **234 of 248** NYSE sessions, from January 3 through December 6.
+The WARC record flags a length-truncated response. All 234 sessions in that
+date range are present. The last listed 2022 summary file's size also matches
+its current HTTP HEAD response.
+
+The archive records that these filenames were publicly listed by the capture
+time. The replay still needs publication evidence for the final 14 sessions
+from December 7 through December 27, verified file contents and revision history,
+data-use permission, and dated listings. Only the directory HTML and current
+file headers were read. The receipt records the WARC byte range and hashes
+so the date and filename count can be replayed.
+[CTA file format](https://www.ctaplan.com/files) ·
+[Common Crawl index](https://index.commoncrawl.org/) ·
+[Archive receipt](../ops/issue292/cta-directory-capture-20261130.json)
+
 ### Nasdaq volume archives and Tape C
 
 Nasdaq Trader lists one Nasdaq-listed volume workbook for each month of 2022.
