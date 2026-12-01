@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "type": "firsthand_file_availability_corroboration",
+  "captured_at_utc": "2026-12-01T04:08:35Z",
+  "historical_cutoff_utc": "2022-12-28T23:23:50Z",
+  "session": "2022-12-22",
+  "witness": {
+    "comment_url": "https://www.reddit.com/r/algotrading/comments/zwwufb/finding_accurate_historical_data_is_hard/j1xepdf/",
+    "archived_comment_api": "https://api.pullpush.io/reddit/search/comment/?ids=j1xepdf",
+    "archived_comment_json_sha256": "bed329b3ab949b22c9e358d7f38753e6256f6fc68a8f23e5b01c96709d41f59f",
+    "comment_created_at_utc": "2022-12-28T02:40:50Z",
+    "comment_marked_edited": false,
+    "archive_retrieved_at_utc": "2023-01-06T21:19:50Z",
+    "historical_file_url": "https://ftp.nyxdata.com/cts_summary_files/CTA.Summary.EODSUM.20221222.csv"
+  },
+  "current_file_metadata": {
+    "url": "https://ftp.nyse.com/cts_summary_files/CTA.Summary.EODSUM.20221222.csv",
+    "http_status": 200,
+    "last_modified_at_utc": "2022-12-23T02:22:53Z",
+    "content_length": 35158759
+  },
+  "provider_csv_bytes_read": 0,
+  "independently_archived_provider_file_before_cutoff": false,
+  "exact_revision_verified": false,
+  "source_rights_verified": false,
+  "admitted_as_screen_input": false
+}
