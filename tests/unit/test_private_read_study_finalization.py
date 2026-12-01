@@ -152,6 +152,7 @@ def test_errors_are_counted_without_including_failed_latency_in_success_quantile
     row["receipt"]["samples"][0].update(status="failed", reason="http_error", origin_timing=None)
     report = final.summarize([row], environment(), END, baseline())
     assert report["http_or_contract_errors"] == 1 and report["attempt_error_rate"] == 0.5
+    assert {cohort["error_rate"] for cohort in report["cohorts"]} == {0.0, 1.0}
     assert (
         sum(
             c["quantiles_us"]["http_elapsed_us"]["n"]
@@ -520,9 +521,25 @@ def test_elapsed_window_builds_redacted_readable_report_and_references(tmp_path,
     assert report["status"] == "incomplete" and len(report["missing_slots"]) == 167
     assert report["edge_hit_count"] == 0 and report["platform_counts"] == {"warm": 2}
     assert report["window_setup_evidence"] == {"status": "missing"}
-    assert "Local native reference" in (output / "summary.md").read_text()
-    assert set(report["reference_sha256"]) == {final.BASELINE.name}
-    assert {p.name for p in (output / "references").iterdir()} == {final.BASELINE.name}
+    markdown = (output / "summary.md").read_text()
+    assert "Local native reference" in markdown
+    assert "Original #289 local SQLite benchmark" in markdown
+    assert "| Bootstrap cache cleared | 5 | 262.567 | 265.160 | — | 0/5 (0.0%) |" in markdown
+    assert "| Bootstrap cache warm | 20 | 3.500 | — | — | — |" in markdown
+    assert "0/1 (0.0%)" in markdown
+    expected = {
+        path.name: hashlib.sha256(path.read_bytes()).hexdigest()
+        for path in (final.BASELINE, final.ORIGINAL_BENCHMARK)
+    }
+    assert report["reference_sha256"] == expected
+    assert {
+        path.name: hashlib.sha256(path.read_bytes()).hexdigest()
+        for path in (output / "references").iterdir()
+    } == expected
+    reference = report["original_sqlite_reference"]
+    assert reference["hosted_route_for_context"] == "performance"
+    assert [series["p99_ms"] for series in reference["series"]] == [None, None]
+    assert reference["series"][1]["exception_rate"] is None
     from scripts.validate_redacted_artifacts import validate_redacted_artifacts
 
     assert validate_redacted_artifacts(output) == []
