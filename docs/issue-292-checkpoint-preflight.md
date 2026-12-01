@@ -281,6 +281,16 @@ history, and the transformation from the retained archive to the replay inputs.
   Each bar must fall within its listing interval and have been available after
   the session close and by the bound archive release.
 
+The replay's `screen_counts` includes the number of candidate-session positions
+covered by reviewed listing intervals and closed by the archive release
+(`listed_closed_sessions`). It also records validated bars
+(`admitted_bar_sessions`), positions without a validated bar
+(`missing_bar_sessions`), and candidates with at least one such position
+(`candidates_missing_bar_sessions`). Sessions outside a candidate's listing
+intervals do not enter the denominator. A zero-volume bar counts when it meets
+the input rules. Missing bars do not establish why an archive omitted a row.
+The minimum-session and ranking rules still determine selection.
+
 The replay keeps every original candidate and ranks its share classes before
 selecting the most liquid eligible class per issuer. The existing liquidity
 ranking uses median dollar volume with a ticker tie-break. The issuer cap

@@ -153,15 +153,20 @@ def _screen_bars(
     lookback: date,
     archive_release: datetime,
     screen_date: date,
-) -> dict[str, list[dict[str, Any]]]:
+) -> tuple[dict[str, list[dict[str, Any]]], dict[str, int]]:
     if not isinstance(raw, dict) or set(raw) != set(listings):
         raise ValueError("historical_market_incomplete_bar_inputs")
     by_symbol: dict[str, list[dict[str, Any]]] = {}
     calendar = mcal.get_calendar("NYSE")
     schedule = calendar.schedule(start_date=lookback, end_date=screen_date)
     closes = {
-        session.date(): close.to_pydatetime() for session, close in schedule["market_close"].items()
+        session.date(): close.to_pydatetime()
+        for session, close in schedule["market_close"].items()
+        if close <= archive_release
     }
+    listed_closed_sessions = 0
+    admitted_bar_sessions = 0
+    candidates_missing_bar_sessions = 0
     for archive_id, periods in listings.items():
         series = raw[archive_id]
         if not isinstance(series, list) or len(series) > (screen_date - lookback).days + 1:
@@ -192,7 +197,16 @@ def _screen_bars(
             days.add(day)
             bars.append({"t": day.isoformat(), "c": bar["close"], "v": bar["volume"]})
         by_symbol[cohort[periods[0].cusip].symbol] = bars
-    return by_symbol
+        listed_sessions = sum(any(period.includes(day) for period in periods) for day in closes)
+        listed_closed_sessions += listed_sessions
+        admitted_bar_sessions += len(days)
+        candidates_missing_bar_sessions += int(len(days) < listed_sessions)
+    return by_symbol, {
+        "listed_closed_sessions": listed_closed_sessions,
+        "admitted_bar_sessions": admitted_bar_sessions,
+        "missing_bar_sessions": listed_closed_sessions - admitted_bar_sessions,
+        "candidates_missing_bar_sessions": candidates_missing_bar_sessions,
+    }
 
 
 def replay_historical_screen(
@@ -221,7 +235,9 @@ def replay_historical_screen(
     ):
         raise ValueError("historical_market_screen_policy")
     intervals = _listing_intervals(listings, cohort, archive_release, screen_date)
-    normalized = _screen_bars(bars, intervals, cohort, lookback, archive_release, screen_date)
+    normalized, coverage = _screen_bars(
+        bars, intervals, cohort, lookback, archive_release, screen_date
+    )
     ranked, counts = screen_liquid_universe(
         list(cohort.values()),
         normalized,
@@ -244,4 +260,4 @@ def replay_historical_screen(
         raise ValueError("historical_market_empty_selection")
     counts["below_candidate_cutoff"] = len(issuers) - len(selected)
     counts["selected"] = len(selected)
-    return selected, counts
+    return selected, counts | coverage
