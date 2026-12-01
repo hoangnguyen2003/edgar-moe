@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "scope": "public_cik_ticker_and_venue_snapshots_bracketing_historical_screen_window",
+  "source_roster_sha256": "9d9637f631c05d2bc4dbb3cb2d865ea44bc99bdb1bd047f7c2326f8e0554f1d6",
+  "cutoff_utc": "2022-12-28T23:23:50Z",
+  "lookback_calendar_days": 120,
+  "lookback_start": "2022-08-30",
+  "fixed_candidate_securities": 503,
+  "opening_mapper_csv": {
+    "git_blob": "33a8ce74e0df50f85e41cb3a7b43ecdf9c4e73ce",
+    "sha256": "41029c7dc719230ccb0dcf51934fa9538eca711eced42ba282ebdbd7d4000609",
+    "size": 560654
+  },
+  "closing_mapper_csv_sha256": "56ea3ffe1ed505d61096b269bb53c0eab2666c7382c1cabddea4b17f9f19c061",
+  "opening_mapping_counts": {
+    "literal_cik_ticker": 500,
+    "same_cik_ticker_spelling_variants": 2,
+    "same_cik_verified_earlier_symbol": 1
+  },
+  "catalog_comparison": {
+    "august": {
+      "screener_blobs": {
+        "AMEX": {
+          "git_blob": "b92a1cfc84823dd8fc5f05bc114928b6a37c039f",
+          "sha256": "7463e9656d5b4471e8b6d8cff74054770671892127e82ff3d57e41976cfe14b5"
+        },
+        "Nasdaq": {
+          "git_blob": "db558541e0c8cd7cf0c728d8f206e2ba771cc2fb",
+          "sha256": "4fdbe881af4dc77bd19edd7cd42286b5e828eb1cd7226b0cbee7346e364c1769"
+        },
+        "NYSE": {
+          "git_blob": "5e7bba41cf011cb53753aac061f4ac0f4ffe4cb8",
+          "sha256": "b667d60ebdf6f040e8ba065f4ca8621820c48e8c50236a5a134cb81237289b48"
+        }
+      },
+      "counts": {
+        "mapped_symbols": 503,
+        "mapper_NYSE": 351,
+        "directory_exact_venue": 500,
+        "mapper_Nasdaq": 151,
+        "mapper_CBOE": 1,
+        "directory_other_venue_or_missing": 3
+      }
+    },
+    "december": {
+      "screener_blobs": {
+        "AMEX": {
+          "git_blob": "3756291d73d00f1e253679b1478525b80c8c17f4",
+          "sha256": "641ccc5b6c8ca23388aa599de6e81117c4e67cdc30b4af81ad0863e1f8410aa5"
+        },
+        "Nasdaq": {
+          "git_blob": "335d8a0cf4841dc8e64e523b44523b9351821924",
+          "sha256": "74e798ee58409a2b976f7b423b6d2028c6032069d42741386d637acb14f979c0"
+        },
+        "NYSE": {
+          "git_blob": "28ded1c42f5964e9da4c5b26fded9f6a378d78f6",
+          "sha256": "59c280dea06a2df66c84d840496f3778ac21c77851f1981073056458e33e6285"
+        }
+      },
+      "counts": {
+        "mapped_symbols": 503,
+        "mapper_NYSE": 351,
+        "directory_exact_venue": 500,
+        "mapper_Nasdaq": 151,
+        "mapper_CBOE": 1,
+        "directory_other_venue_or_missing": 3
+      }
+    }
+  },
+  "public_push_evidence": [
+    {
+      "repository": "jadchaar/sec-cik-mapper",
+      "commit": "2d7c25dc17ad78d171e41c5c50b032239317bf47",
+      "observed_public_push_at": "2022-08-18T08:12:01Z",
+      "gh_archive_event_id": "23500743533",
+      "gh_archive_event_sha256": "9704320b1b784f48a4c7bbeffd4f423003c81550c7458961e578cea516824cde",
+      "gh_archive_hour_url": "https://data.gharchive.org/2022-08-18-8.json.gz",
+      "gh_archive_hour_sha256": "ed764d75b364a7c117ba4a48df52137db14d050ae9c260dccf23814bc66144a3"
+    },
+    {
+      "repository": "rreichel3/US-Stock-Symbols",
+      "commit": "0b2f7cc19ef9bca9cf9b5c4108377ba2d624009b",
+      "observed_public_push_at": "2022-08-30T00:23:38Z",
+      "gh_archive_event_id": "23705510502",
+      "gh_archive_event_sha256": "e5d341a566c60fffee6039334e8ef7c76d9a240f5d88434b6ba8fcb96eb7ff16",
+      "gh_archive_hour_url": "https://data.gharchive.org/2022-08-30-0.json.gz",
+      "gh_archive_hour_sha256": "04cc41a4adea1e30df5f26a481650f26c397d8a6568148a1f81f61f971b9a568"
+    },
+    {
+      "repository": "jadchaar/sec-cik-mapper",
+      "commit": "abfbca8f4b28ef779d068c97802970020cb82408",
+      "observed_public_push_at": "2022-12-28T08:10:30Z",
+      "gh_archive_event_id": "26117305180",
+      "gh_archive_event_sha256": "606cecc4a98f258183acc5e79029c80a5cfb309af63a3a85ddb0b1d873ba8d70",
+      "gh_archive_hour_url": "https://data.gharchive.org/2022-12-28-8.json.gz",
+      "gh_archive_hour_sha256": "6a970ad12896317e272bbe664aae62d333b72b7474aabff5cdf4dd8264f6a99c"
+    },
+    {
+      "repository": "rreichel3/US-Stock-Symbols",
+      "commit": "e4a80146649935d7b7104efd586a8cb83721c14d",
+      "observed_public_push_at": "2022-12-28T00:16:42Z",
+      "gh_archive_event_id": "26113237237",
+      "gh_archive_event_sha256": "f52a8f62480c1886ab90af55673c4a4e186ad324533efec0003c49bffd0ce756",
+      "gh_archive_hour_url": "https://data.gharchive.org/2022-12-28-0.json.gz",
+      "gh_archive_hour_sha256": "585e2e98ff288658b1a60ac10d62f93781fd8548451dcd4109665fa771ef4d15"
+    }
+  ],
+  "private_comparison_sha256": "c3aca889f386128d5676fec93a24c1b74beade431fd25c1c05dcfc80e90b7ee1",
+  "complete_listing_intervals_verified": false,
+  "market_rows_verified": false
+}

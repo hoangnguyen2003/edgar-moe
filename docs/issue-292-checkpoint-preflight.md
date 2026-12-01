@@ -492,6 +492,27 @@ regular-way series began. The search is limited to the indexed form series.
 [Registration audit receipt](../ops/issue292/sec-common-registrations-20261202.json) ·
 [Nasdaq WBD certification submission](https://www.sec.gov/Archives/edgar/data/1437107/0001354457-22-000217.txt)
 
+## Mapping snapshots at the 120-day lookback endpoints
+
+Applying the original screen's 120-calendar-day lookback to December 28
+starts the replay on August 30. GH Archive records an August 18 public
+push of a CIK Mapper revision with 500 literal CIK and ticker matches,
+two share-class spelling variants, and the earlier NLOK symbol for GEN.
+Together these give a CIK, ticker, and exchange match for all 503 candidates
+in the opening-side snapshot.
+
+Independent pushes of the screener's ticker JSON were recorded at
+00:23:38 UTC on August 30 and 00:16:42 UTC on December 28. Each directory
+corroborates 500 of the 503 mapper venues after applying the dated NLOK/GEN
+boundary and share-class spelling normalization. The two December snapshots
+predate Evergy's exchange transfer at the opening bell. These point
+observations corroborate the mapping at both ends of the lookback.
+An archive join still needs dated share-class identifiers and listing
+intervals between the observations.
+[Endpoint evidence](../ops/issue292/lookback-endpoint-mapping-20261202.json) ·
+[August mapper revision](https://github.com/jadchaar/sec-cik-mapper/commit/2d7c25dc17ad78d171e41c5c50b032239317bf47) ·
+[August screener revision](https://github.com/rreichel3/US-Stock-Symbols/commit/0b2f7cc19ef9bca9cf9b5c4108377ba2d624009b)
+
 ## Pre-cutoff mapping and successor CUSIPs, December 1, 2026
 
 GH Archive records a public push of the exact SEC CIK Mapper commit at
