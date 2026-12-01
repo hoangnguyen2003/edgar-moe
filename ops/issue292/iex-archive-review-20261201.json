@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "scope": "iex_historical_archive_and_derivative_metadata_review",
+  "checked_at_utc": "2026-12-01T16:24:55+00:00",
+  "fixed_cohort_cutoff": "2022-12-28T23:23:50Z",
+  "identity_result_sha256": "7692b4289ea13e15b738380e1bfb933a20d076cad2238ff6920258cb26efdd99",
+  "fixed_cohort_count": 503,
+  "retained_screen": {
+    "sha256": "5b5cf03771abf062e1f0ed2f34beefd7145318c75c8740293e6193cf8acb3c39",
+    "as_of": "2026-07-31",
+    "lookback_start": "2026-04-02",
+    "lookback_calendar_days": 120,
+    "feed": "iex",
+    "minimum_sessions": 40,
+    "minimum_price": 5.0,
+    "candidate_count": 500
+  },
+  "official_iex_hist": {
+    "release_policy": "T+1",
+    "exchange_rule_filing": "https://www.sec.gov/files/rules/sro/iex/2021/34-93505.pdf",
+    "download_notice": "https://iextrading.com/trading/market-data/",
+    "terms": "https://www.iex.io/legal/hist-data-terms",
+    "date_catalog_url": "https://iextrading.com/api/1.0/hist?date=20221227",
+    "date_catalog_head_status": 403,
+    "archive_query_cutoff_timestamp": "20221228232350",
+    "nearest_reported_catalog_capture": "2024-01-08T03:09:19Z",
+    "catalog_replay_status": 429,
+    "target_date_capture_reported": false,
+    "original_2022_pcap_obtained": false
+  },
+  "hf_data_library": {
+    "public_symbol_url": "https://api.hfdatalibrary.com/v1/symbols",
+    "public_symbol_http_status": 200,
+    "public_symbol_sha256": "43a17e07c711acf457a3da8af65c5ab6d935f7ad07ddb468793f000e4eb3942d",
+    "public_symbol_count": 1253,
+    "literal_fixed_cohort_ticker_matches": 490,
+    "fixed_cohort_tickers_absent_by_literal_spelling": 13,
+    "earliest_reported_file_modified_utc": "2026-10-26T03:25:19.619000+00:00",
+    "latest_reported_file_modified_utc": "2026-11-28T10:04:31.967000+00:00",
+    "coverage_or_permanent_identity_inferred_from_ticker_inventory": false,
+    "market_data_rows_read": 0
+  },
+  "pre_cutoff_bar_versions_verified": false,
+  "historical_market_replay_completed": false
+}

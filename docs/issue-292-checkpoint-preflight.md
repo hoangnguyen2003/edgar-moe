@@ -544,6 +544,47 @@ pins the original submissions, the cutoff identity result, and the private
 settlement timeline. The replay still requires complete listing intervals and
 permitted, independently dated consolidated market bars.
 
+## IEX archive review, December 1, 2026
+
+The retained July 31, 2026 screen audit records the IEX feed, a 120-calendar-day
+lookback, a 40-session minimum, a $5 last-price floor and a 500-candidate cap.
+The current Alpaca client requests daily bars adjusted for splits and resolves
+symbols as of the requested end date. Original IEX trade captures are a
+feed-aligned candidate for a separately identified historical screen. A screen
+using consolidated closes and volumes would use a different liquidity measure.
+[Alpaca daily-bars reference](https://docs.alpaca.markets/us/reference/stockbars)
+
+IEX documented T+1 public release of TOPS and DEEP in its 2021 rule filing.
+Its current download page reports that direct PCAP downloads are unavailable.
+A metadata-only request for the December 27, 2022 catalog returned HTTP 403.
+The Internet Archive reported a January 2024 capture of the general catalog,
+after the December 2022 research cutoff. Replay returned HTTP 429. The exact
+2022 PCAP versions and their release times remain unverified.
+[IEX rule filing](https://www.sec.gov/files/rules/sro/iex/2021/34-93505.pdf) ·
+[IEX download notice](https://iextrading.com/trading/market-data/) ·
+[IEX historical data terms](https://www.iex.io/legal/hist-data-terms)
+
+The current HF Data Library inventory contains 1,253 ticker files. Of 503
+fixed-cohort ticker spellings, 490 appear literally and 13 are absent. The
+catalog lists NLOK and FB and omits the renamed tickers GEN and META.
+The available file metadata reports modifications in October and November
+2026. It establishes the current inventory; each series still needs a dated
+share-class join and evidence of the original messages available by the cutoff.
+The publisher's methodology reports a fixed intraday window, retrospective
+split adjustments, and trade breaks omitted from aggregation. These choices can
+change daily close, volume, or eligibility under the price floor. Only public
+catalog metadata was read. [HF Data Library API](https://hfdatalibrary.com/pages/api) ·
+[Methodology](https://hfdatalibrary.com/pages/docs) ·
+[Known limitations](https://hfdatalibrary.com/pages/issues) ·
+[Hashed review receipt](../ops/issue292/iex-archive-review-20261201.json)
+
+For an IEX-based replay, bind the exact capture bytes and exchange publication
+evidence, review source rights for private use, and specify the trading-session,
+trade-condition, cancellation and cutoff-available split rules before ranking.
+Join each session to its dated listing and share-class identity. Treat archive
+gaps and missing observations explicitly. The current IEX derivatives are
+insufficient for that replay.
+
 ## Consolidated tape archive coverage, November 30, 2026
 
 The public CTA closing-summary index lists files for all **248 NYSE
