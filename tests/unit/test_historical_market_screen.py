@@ -102,8 +102,30 @@ def test_preserves_share_classes_and_uses_the_dated_symbol_for_each_session(inpu
         "selected": 2,
         "additional_share_class": 1,
         "below_candidate_cutoff": 0,
+        "listed_closed_sessions": 13,
+        "admitted_bar_sessions": 6,
+        "missing_bar_sessions": 7,
+        "candidates_missing_bar_sessions": 4,
     }
     assert replay_historical_screen(*inputs) == (selected, counts)
+
+
+def test_coverage_counts_only_sessions_closed_at_release_and_accepts_zero_volume(inputs):
+    identity, listings, bars, policy = inputs
+    policy["source_available_by"] = "2022-12-28T20:00:00Z"
+    policy["minimum_sessions"] = 1
+    for archive_id in ("id-A", "id-B", "id-C"):
+        bars[archive_id].pop()
+    bars["id-A"][0]["volume"] = 0
+
+    selected, counts = replay_historical_screen(identity, listings, bars, policy)
+
+    assert [item["symbol"] for item in selected] == ["ALFA.B", "BETA"]
+    assert counts["insufficient_sessions"] == 1
+    assert counts["listed_closed_sessions"] == 9
+    assert counts["admitted_bar_sessions"] == 3
+    assert counts["missing_bar_sessions"] == 6
+    assert counts["candidates_missing_bar_sessions"] == 3
 
 
 @pytest.mark.parametrize(
@@ -194,6 +216,7 @@ def test_report_is_row_free_and_private_selection_matches_commitment(tmp_path, m
     args.output_dir = tmp_path / "out"
     report = command.assess(args)
     assert report["screen_counts"]["selected"] == 2
+    assert report["screen_counts"]["missing_bar_sessions"] == 7
     assert report["schema_version"] == 2
     assert report["source_available_by"] == "2022-12-28T23:00:00Z"
     assert report["source_captured_at"] == "2026-11-21T12:00:00Z"
