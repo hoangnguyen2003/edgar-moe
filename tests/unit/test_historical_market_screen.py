@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from edgar_moe.data import historical_successor_identity as successors
 from edgar_moe.data.historical_market_screen import replay_historical_screen
 from edgar_moe.data.screen_inputs import canonical_bytes
 from scripts import replay_historical_market_screen as command
@@ -284,6 +285,86 @@ def test_report_is_row_free_and_private_selection_matches_commitment(tmp_path, m
     private_file = args.output_dir / "selection.json"
     assert digest(private_file.read_bytes()) == report["selected_members_sha256"]
     assert private_file.stat().st_mode & 0o777 == 0o600
+
+
+@pytest.fixture
+def successor_profile(monkeypatch, inputs):
+    identity, listings, _, _ = inputs
+    listings[1]["cusip"] = "000000059"
+    listings[1]["valid_from"] = "2022-12-27"
+    submission = b"""<SEC-HEADER>
+<ACCEPTANCE-DATETIME>20221219090000
+ACCESSION NUMBER: 0000000001-22-000001
+CONFORMED SUBMISSION TYPE: 8-K
+CENTRAL INDEX KEY: 0000000001
+</SEC-HEADER>
+<DOCUMENT>
+<TYPE>8-K
+<TEXT><p>The new common CUSIP is 000000059.</p></TEXT>
+</DOCUMENT>
+"""
+    filing = successors.SuccessorFiling(
+        "0000000001",
+        "ALFA.B",
+        "2022-12-27",
+        "0000000001-22-000001",
+        "8-K",
+        digest(submission),
+        r"The new common CUSIP is ([0-9]{9})",
+    )
+    monkeypatch.setattr(
+        successors, "SOURCE_ROSTER_SHA256", identity["binding"]["source_roster_sha256"]
+    )
+    monkeypatch.setattr(successors, "_FILINGS", (filing,))
+    return filing, submission
+
+
+@pytest.mark.parametrize(
+    ("scenario", "refusal"),
+    [
+        ("valid", None),
+        ("modified", "historical_successor_filing_digest_mismatch"),
+        ("predates_successor", "historical_market_listing_predates_successor"),
+        ("late", "filing_not_available_by_cohort_cutoff"),
+    ],
+)
+def test_replay_binds_successor_filing_and_effective_date(
+    tmp_path, monkeypatch, inputs, successor_profile, scenario, refusal
+):
+    identity, listings, _, _ = inputs
+    filing, submission = successor_profile
+    if scenario == "predates_successor":
+        listings[1]["valid_from"] = "2022-12-26"
+    if scenario == "late":
+        identity["binding"]["cutoff"] = "2022-12-24T23:23:50Z"
+    args, _ = write_fixture(tmp_path / "inputs", inputs)
+    monkeypatch.setattr(command, "ARTIFACT_ROOT", tmp_path)
+    monkeypatch.setattr(command, "replay_identity", lambda _: (identity, "a" * 64, "b" * 64))
+    submission_path = args.inputs / filing.filename
+    submission_path.write_bytes(submission if scenario != "modified" else submission + b" ")
+    submission_path.chmod(0o600)
+    if refusal:
+        with pytest.raises(ValueError, match=refusal):
+            command.assess(args)
+        return
+
+    args.output_dir = tmp_path / "out"
+    report = command.assess(args)
+    output = json.loads((args.output_dir / "selection.json").read_bytes())
+    assert output[0]["security_id"] == "cusip:000000059"
+    assert identity["results"][1]["anchor"]["security_id"] == "cusip:000000026"
+    assert len(report["reconciled_identity_sha256"]) == 64
+    assert "historical_successor_algorithm_sha256" in report["algorithms"]
+
+
+def test_fixed_cohort_replay_refuses_missing_successor_filing(
+    tmp_path, monkeypatch, inputs, successor_profile
+):
+    args, identity = write_fixture(tmp_path / "inputs", inputs)
+    monkeypatch.setattr(command, "ARTIFACT_ROOT", tmp_path)
+    monkeypatch.setattr(command, "replay_identity", lambda _: (identity, "a" * 64, "b" * 64))
+    with pytest.raises(FileNotFoundError):
+        command.assess(args)
 
 
 def test_tape_bound_report_retains_the_package_version(tmp_path, monkeypatch, tape_inputs):

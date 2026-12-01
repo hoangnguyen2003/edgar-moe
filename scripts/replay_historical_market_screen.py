@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from edgar_moe.data import historical_market_screen
+from edgar_moe.data import historical_market_screen, historical_successor_identity
 from edgar_moe.data.refresh import verify_authenticated_bundle
 from edgar_moe.data.screen_inputs import canonical_bytes, decode_json, screen_algorithm_digest
 from scripts.audit_historical_checkpoint import (
@@ -155,8 +155,12 @@ def assess(args: argparse.Namespace) -> dict[str, Any]:
     identity, verified_digest, identity_algorithms = replay_identity(args)
     if verified_digest != identity_digest:
         raise ValueError("historical_market_identity_digest_mismatch")
+    with _capture_directory(args.inputs, root=ARTIFACT_ROOT) as fd:
+        reconciled = historical_successor_identity.reconcile_successor_identities(
+            identity, lambda name, limit: _read_private_file(fd, name, limit)
+        )
     selected, counts = historical_market_screen.replay_historical_screen(
-        identity, listings, bars, policy
+        reconciled, listings, bars, policy
     )
     selection_bytes = canonical_bytes(selected) + b"\n"
     result = {
@@ -181,6 +185,11 @@ def assess(args: argparse.Namespace) -> dict[str, Any]:
         "historical_membership_verified": False,
         "publication_gate_released": False,
     }
+    if reconciled is not identity:
+        algorithms["historical_successor_algorithm_sha256"] = digest(
+            Path(historical_successor_identity.__file__).read_bytes()
+        )
+        result["reconciled_identity_sha256"] = digest(canonical_bytes(reconciled) + b"\n")
     report = result
     if args.checkpoint is not None:
         report = result | {
