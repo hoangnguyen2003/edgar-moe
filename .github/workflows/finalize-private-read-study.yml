@@ -17,7 +17,9 @@ jobs:
   report:
     if: ${{ github.ref == 'refs/heads/main' && vars.ISSUE290_STUDY_ENABLED == 'true' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    # Collecting a full week takes more than 336 Actions reads. Allow time
+    # for transient retries and upload after the receipts are validated.
+    timeout-minutes: 20
     environment:
       name: hosted-read-study
     outputs:
