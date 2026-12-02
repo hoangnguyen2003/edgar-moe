@@ -252,12 +252,13 @@ under ignored `data/artifacts` in owner-only files. The review covers the
 market source version, permissions, the source's publication and revision
 history, and the transformation from the retained archive to the replay inputs.
 
-- `review.json` uses schema version 3 for a tape-bound replay and scope
+- `review.json` uses schema version 4 for replay from unadjusted bars and scope
   `private_historical_market_screen_replay`. It binds
   `identity_result_sha256`, `source_version`, `source_available_by`,
   `source_captured_at`, `source_release_evidence_sha256`,
   `listing_intervals_sha256`, `daily_bars_sha256`, `lookback_start`,
-  `maximum_issuers`, `minimum_sessions` and `minimum_price`. Use
+  `maximum_issuers`, `minimum_sessions`, `minimum_price` and
+  `split_actions_sha256`. Use
   timezone-aware timestamps. The release is when every source version in
   the package was available and must be at or before the screen cutoff.
   Capture is when the exact archived inputs were acquired and must be at
@@ -281,7 +282,7 @@ history, and the transformation from the retained archive to the replay inputs.
   Use a null end for an open interval. The reviewed record must support when the
   interval became available by the bound archive release. The cutoff mapping
   must match the issuer filing's share-class CUSIP and the snapshot symbol.
-  For schema version 3, each interval includes `listing_tape` with `A`, `B`,
+  For schema versions 3 and 4, each interval includes `listing_tape` with `A`, `B`,
   or `C`. Begin a new interval when the primary listing moves to another tape,
   including when the symbol and CUSIP carry forward. Pin the evidence for the
   boundary in the source review. For the fixed December 2022 roster, the
@@ -294,17 +295,26 @@ history, and the transformation from the retained archive to the replay inputs.
   checks Evergy's Tape A to Tape C change on December 28. For the 120-day
   window it also checks the verified primary listing tapes for CBOE, FDS,
   and VZ. Missing bars are counted separately from listed sessions.
-- `daily-bars.json` maps the archive security IDs to arrays of
-  `session`, `symbol`, `close`, `volume` and `available_by` objects. An empty
-  series explicitly accounts for a member whose reviewed archive has no bars.
-  Use contemporaneous USD closes and share volumes on the cutoff share basis.
-  The source review records the archive's original units and any split
-  conversions used to produce these inputs.
+- `daily-bars.json` maps archive security IDs to daily bar arrays. In version 4,
+  each bar includes `session`, `symbol`, `available_by`, `source_tape`,
+  `unadjusted_close` and `unadjusted_volume`. Supply the USD close and share
+  volume as traded. An empty series accounts for a member with no bars.
   Each bar must fall within its listing interval and have been available after
-  the session close and by the bound archive release. Version 3 includes the
-  archive's `source_tape` on each bar and checks it against the active listing
-  interval on that session. Version 2 packages still replay with their original
-  symbol and interval checks. The report records the version used.
+  the session close and by the bound archive release. The replay checks
+  `source_tape` against the active listing interval. Versions 2 and 3 still replay
+  `close` and `volume` on the supplied cutoff share basis, with tape checks in
+  version 3. Their reports retain the original package version.
+- `split-actions.json` is a version 4 array of `archive_security_id`,
+  `first_adjusted_session`, `pre_split_shares`, `post_split_shares` and
+  `available_by` objects. Include splits whose first adjusted session falls
+  after the lookback start and through the cutoff session. The date must be a
+  trading session within the security's listing, and the action must have been
+  available by the bound archive release. The replay checks the fixed cohort's
+  verified Copart and Bio-Techne splits and rejects Copart's refuted October 5
+  date. It divides earlier closes and multiplies earlier volumes by the
+  cumulative share ratio before ranking. The report binds the action input hash
+  and counts both actions and adjusted bars. The source review still needs to
+  establish the full action inventory and the raw bar provenance.
 
 The replay's `screen_counts` includes the number of candidate-session positions
 covered by reviewed listing intervals and closed by the archive release
