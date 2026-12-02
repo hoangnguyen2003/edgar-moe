@@ -288,9 +288,11 @@ history, and the transformation from the retained archive to the replay inputs.
   replay checks the six verified ticker changes below against every closed
   session in the lookback and the cutoff date. It refuses omissions and
   symbol mismatches even when the submitted bars agree with the submitted
-  intervals. It refuses WBD listings before the new common stock first traded
-  on April 11. Version 3 also checks Evergy's Tape A to Tape C change on
-  December 28. Missing bars are still counted separately from listed sessions.
+  intervals. The liquidity screen admits regular-way listing intervals for
+  CEG from February 2 and WBD from April 11. Earlier when-issued series are
+  excluded even when their CUSIPs match the later regular-way shares. Version 3
+  also checks Evergy's Tape A to Tape C change on December 28. Missing bars are
+  counted separately from listed sessions.
 - `daily-bars.json` maps the archive security IDs to arrays of
   `session`, `symbol`, `close`, `volume` and `available_by` objects. An empty
   series explicitly accounts for a member whose reviewed archive has no bars.
@@ -470,7 +472,8 @@ including the private notice manifest.
 | Evergy | The last NYSE session for EVRG was December 27. Nasdaq approved the same common class for listing and trading moved at the December 28 open. A consolidated bar for the December 28 session belongs to Tape C, with its own release evidence. [Transfer notice](https://www.sec.gov/Archives/edgar/data/1711269/000119312522305429/d367671d8k.htm) · [Nasdaq registration](https://www.sec.gov/Archives/edgar/data/1711269/000119312522312654/d441142d8a12b.htm) · [Exchange certification](https://www.sec.gov/Archives/edgar/data/1711269/000135445722000785/8A_Cert_EVRG.pdf) |
 | Federal Realty | The January 1 reorganization introduced a successor common security with a new CUSIP before the first 2022 trading session. The FRT symbol continued on NYSE. [Successor filing](https://www.sec.gov/Archives/edgar/data/34903/000119312522000302/d231372d8k12b.htm) |
 | Welltower | The April 1 holding-company reorganization preserved WELL trading on NYSE and kept the common stock's CUSIP. The successor filing documents continuity. [Successor filing](https://www.sec.gov/Archives/edgar/data/766704/000119312522092900/d295886d8k12b.htm) |
-| Warner Bros. Discovery | The three Discovery common classes ceased trading after April 8. WBD began trading on Nasdaq on April 11 as the combined company's common stock. Preserve the separate predecessor histories and use April 11 as the start for WBD bars. [Combination filing](https://www.sec.gov/Archives/edgar/data/1437107/000119312522103051/d328161d8k.htm) |
+| Warner Bros. Discovery | The three Discovery common classes ceased trading after April 8. Nasdaq listed WBDWV when issued from April 4 and switched to regular-way WBD on April 11. Use April 11 for the WBD liquidity series and preserve the separate predecessor histories. [Combination filing](https://www.sec.gov/Archives/edgar/data/1437107/000119312522103051/d328161d8k.htm) · [Nasdaq notice](https://www.nasdaqtrader.com/TraderNews.aspx?id=ECA2022-63) |
+| Constellation Energy | Nasdaq listed January 19 for the temporary CEGVV market. The company confirmed that regular-way CEG began on February 2 following its separation from Exelon. Use February 2 for the CEG liquidity series. [Nasdaq notice](https://www.nasdaqtrader.com/TraderNews.aspx?id=eca2022-5) · [Issuer filing](https://www.sec.gov/Archives/edgar/data/1868275/000186827522000042/ceg-20220512991.htm) |
 | Jacobs Solutions | The successor began trading on August 29 under the same J symbol with a new CUSIP. The cutoff common security's archive join starts with the successor. [Successor filing](https://www.sec.gov/Archives/edgar/data/52988/000119312522232264/d373758d8k12g3.htm) |
 | Constellation Brands | The November 10 reclassification removed Class B. The cohort's Class A shares continued trading as STZ. [Reclassification filing](https://www.sec.gov/Archives/edgar/data/16918/000119312522282062/d302868d8k.htm) |
 
@@ -479,6 +482,36 @@ listing intervals and independently dated, permitted market bars are still
 required for the screen. The availability check uses each candidate's listing
 date and tape, since point observations from earlier filings can span an
 exchange switch.
+
+The same SEC indexes returned 39 Form 8-A12B series submissions for the
+cohort through the cutoff. Their Section 12(b) covers identified three
+common-share registrations or amendments across two issuers, Warner Bros.
+Discovery and Evergy. A registration or exchange approval establishes the
+class and venue. The exchange notice and issuer filing establish when the
+regular-way series began. The search is limited to the indexed form series.
+[Registration audit receipt](../ops/issue292/sec-common-registrations-20261202.json) ·
+[Nasdaq WBD certification submission](https://www.sec.gov/Archives/edgar/data/1437107/0001354457-22-000217.txt)
+
+## Mapping snapshots at the 120-day lookback endpoints
+
+Applying the original screen's 120-calendar-day lookback to December 28
+starts the replay on August 30. GH Archive records an August 18 public
+push of a CIK Mapper revision with 500 literal CIK and ticker matches,
+two share-class spelling variants, and the earlier NLOK symbol for GEN.
+Together these give a CIK, ticker, and exchange match for all 503 candidates
+in the opening-side snapshot.
+
+Independent pushes of the screener's ticker JSON were recorded at
+00:23:38 UTC on August 30 and 00:16:42 UTC on December 28. Each directory
+corroborates 500 of the 503 mapper venues after applying the dated NLOK/GEN
+boundary and share-class spelling normalization. The two December snapshots
+predate Evergy's exchange transfer at the opening bell. These point
+observations corroborate the mapping at both ends of the lookback.
+An archive join still needs dated share-class identifiers and listing
+intervals between the observations.
+[Endpoint evidence](../ops/issue292/lookback-endpoint-mapping-20261202.json) ·
+[August mapper revision](https://github.com/jadchaar/sec-cik-mapper/commit/2d7c25dc17ad78d171e41c5c50b032239317bf47) ·
+[August screener revision](https://github.com/rreichel3/US-Stock-Symbols/commit/0b2f7cc19ef9bca9cf9b5c4108377ba2d624009b)
 
 ## Pre-cutoff mapping and successor CUSIPs, December 1, 2026
 

@@ -31,7 +31,12 @@ _FIXED_TICKER_CHANGES = {
     "ELV": ("ANTM", date(2022, 6, 28)),
     "GEN": ("NLOK", date(2022, 11, 8)),
 }
-_WBD_FIRST_SESSION = date(2022, 4, 11)
+# Exclude when-issued intervals even when they share the regular-way CUSIP.
+# See ops/issue292/sec-common-registrations-20261202.json.
+_FIXED_FIRST_REGULAR_SESSIONS = {
+    "CEG": date(2022, 2, 2),
+    "WBD": date(2022, 4, 11),
+}
 _EVERGY_TRANSFER = date(2022, 12, 28)
 
 
@@ -186,7 +191,8 @@ def _verify_fixed_listing_history(
         ):
             raise ValueError("historical_market_fixed_ticker_history_mismatch")
 
-    if symbol == "WBD" and any(period.start < _WBD_FIRST_SESSION for period in periods):
+    first_session = _FIXED_FIRST_REGULAR_SESSIONS.get(symbol)
+    if first_session is not None and any(period.start < first_session for period in periods):
         raise ValueError("historical_market_fixed_listing_predates_first_session")
 
     if (
