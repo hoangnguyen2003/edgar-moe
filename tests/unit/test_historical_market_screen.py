@@ -192,6 +192,29 @@ def test_fixed_cohort_replay_checks_the_known_ticker_history(inputs, monkeypatch
         assert report["historical_membership_verified"] is False
 
 
+@pytest.mark.parametrize("first_symbol", ["J", "JXXXX"])
+def test_fixed_jacobs_successor_refuses_a_predecessor_settlement_label(
+    inputs, monkeypatch, first_symbol
+):
+    identity, listings, bars, policy = inputs
+    monkeypatch.setattr(market, "SOURCE_ROSTER_SHA256", identity["binding"]["source_roster_sha256"])
+    identity["binding"]["members"][0]["symbol_at_snapshot"] = "J"
+    identity["results"][0]["anchor"]["symbol_at_cutoff"] = "J"
+    policy["lookback_start"] = "2022-08-30"
+    listings[:1] = [
+        listing("id-A", "000000018", first_symbol, start="2022-08-29", end="2022-08-31"),
+        listing("id-A", "000000018", "J", start="2022-08-31"),
+    ]
+    bars["id-A"] = [bar("2022-08-30", first_symbol, 400), bar("2022-12-28", "J", 400)]
+
+    if first_symbol == "JXXXX":
+        with pytest.raises(ValueError, match="historical_market_fixed_ticker_history_mismatch"):
+            replay_historical_screen(*inputs)
+    else:
+        selected, _ = replay_historical_screen(*inputs)
+        assert any(row["symbol"] == "J" for row in selected)
+
+
 @pytest.mark.parametrize(
     ("symbol", "when_issued_symbol", "when_issued_start", "regular_start"),
     [

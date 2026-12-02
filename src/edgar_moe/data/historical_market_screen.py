@@ -184,6 +184,11 @@ def _listing_intervals(
 def _verify_fixed_listing_history(
     symbol: str, periods: list[Listing], listing_days: set[date], *, require_tape: bool
 ) -> None:
+    # The Jacobs successor kept J. The August 30 settlement label JXXXX
+    # belongs to the predecessor CUSIP, whose stock had ceased trading.
+    if symbol == "J" and any(period.symbol != symbol for period in periods):
+        raise ValueError("historical_market_fixed_ticker_history_mismatch")
+
     if change := _FIXED_TICKER_CHANGES.get(symbol):
         previous, effective = change
         if any(

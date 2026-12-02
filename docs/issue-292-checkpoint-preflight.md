@@ -602,11 +602,25 @@ Class A security under FB. [Fund ticker notice](https://www.sec.gov/Archives/edg
 [Meta Platforms 8-K exhibit](https://www.sec.gov/Archives/edgar/data/1326801/000132680122000070/may312022-exhibit991.htm)
 
 Two compact share-class spellings match the dotted cutoff symbols through
-the same CUSIPs. One other settlement label still lacks a verified listing
-boundary. The [receipt](../ops/issue292/sec-ticker-boundaries-20261201.json)
+the same CUSIPs. The [original receipt](../ops/issue292/sec-ticker-boundaries-20261201.json)
 pins the original submissions, the cutoff identity result, and the private
-settlement timeline. The replay still requires complete listing intervals and
-permitted, independently dated consolidated market bars.
+settlement timeline.
+
+The August 30 settlement label `JXXXX` appears once in the retained archive.
+Its CUSIP matches the Jacobs Engineering Group predecessor. The August 29 8-K
+records that Jacobs Solutions started NYSE trading as `J` that day and that
+the predecessor stopped trading. The replay requires `J` throughout the
+successor's listing intervals. The predecessor settlement record cannot
+establish a successor listing or supply a price or volume bar.
+[SEC settlement archive](https://www.sec.gov/files/data/fails-deliver-data/cnsfails202208b.zip) ·
+[Jacobs succession filing](https://www.sec.gov/Archives/edgar/data/52988/000119312522232264/d373758d8k12g3.htm)
+
+The retained archive SHA-256 is
+`054e40fb1609d56df18caee06063dafbdf50ad9f2af8f1675ac55b0af7e0f946`.
+The full 8-K submission SHA-256 is
+`6d7541d3d2b2318f4fdddec4bbf56876b3edb3b674f31832ef08e3947ced7290`.
+The replay still requires complete listing intervals and permitted,
+independently dated market bars.
 
 ## IEX archive review, December 1, 2026
 
