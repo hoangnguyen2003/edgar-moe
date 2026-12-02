@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "scope": "reviewed_subset_of_fixed_cohort_split_boundaries",
+  "cutoff_utc": "2022-12-28T23:23:50+00:00",
+  "lookback_start": "2022-08-30",
+  "identity_result_sha256": "7692b4289ea13e15b738380e1bfb933a20d076cad2238ff6920258cb26efdd99",
+  "reviewed_disclosures": [
+    {
+      "symbol": "NDAQ",
+      "fixed_cohort_member": true,
+      "first_split_adjusted_session": "2022-08-29",
+      "post_split_shares": 3,
+      "pre_split_shares": 1,
+      "filing_accession": "0001193125-22-197571",
+      "filing_sha256": "242fd460d180e7ff62a41862f89f2d5a4c0adf534e1a37e36d50738e2a50df8c",
+      "filing_accepted_utc": "2022-07-20T11:31:08+00:00",
+      "trading_date_source": "https://www.sec.gov/Archives/edgar/data/1120193/000119312522197571/d346485d8k.htm"
+    },
+    {
+      "symbol": "PANW",
+      "fixed_cohort_member": false,
+      "first_split_adjusted_session": "2022-09-14",
+      "post_split_shares": 3,
+      "pre_split_shares": 1,
+      "filing_accession": "0001327567-22-000028",
+      "filing_sha256": "16a92439ff4456dbd407f4c0273e1891b5af00f3f9b4a4769ec2e0b63a299a39",
+      "filing_accepted_utc": "2022-09-06T20:07:52+00:00",
+      "trading_date_source": "https://www.sec.gov/Archives/edgar/data/1327567/000132756722000028/panw-20220731.htm"
+    },
+    {
+      "symbol": "CPRT",
+      "fixed_cohort_member": true,
+      "first_split_adjusted_session": "2022-11-04",
+      "post_split_shares": 2,
+      "pre_split_shares": 1,
+      "filing_accession": "0000900075-22-000065",
+      "filing_sha256": "1fc3b872c12817486329de59f01b9a3c919b384eaa9251aa05ff62d1d220d819",
+      "filing_accepted_utc": "2022-11-18T22:21:58+00:00",
+      "trading_date_source": "https://infomemo.theocc.com/infomemos?number=51286"
+    },
+    {
+      "symbol": "TECH",
+      "fixed_cohort_member": true,
+      "first_split_adjusted_session": "2022-11-30",
+      "post_split_shares": 4,
+      "pre_split_shares": 1,
+      "filing_accession": "0001558370-22-015710",
+      "filing_sha256": "bf0dd8f6d6ba77bc680e417e0706130cd6bb009d4a7105727d6f8590e99f2373",
+      "filing_accepted_utc": "2022-11-01T10:32:03+00:00",
+      "trading_date_source": "https://www.sec.gov/Archives/edgar/data/842023/000155837022015710/tmb-20221027xex99d2.htm"
+    },
+    {
+      "symbol": "PCAR",
+      "fixed_cohort_member": true,
+      "first_split_adjusted_session": "2023-02-08",
+      "post_split_shares": 3,
+      "pre_split_shares": 2,
+      "filing_accession": "0001193125-22-300014",
+      "filing_sha256": "b5f0cc245db2fa63a9a4b11ce18c952d19cf3e47890fcf46b5fe4ab5acd18745",
+      "filing_accepted_utc": "2022-12-07T18:26:02+00:00",
+      "trading_date_source": "https://infomemo.theocc.com/infomemos?number=51729"
+    }
+  ],
+  "complete_corporate_action_inventory_verified": false,
+  "market_bars_verified": false,
+  "later_panw_index_addition": "https://press.spglobal.com/2023-06-02-Palo-Alto-Networks-Set-to-S-P-500-Others-to-Join-S-P-MidCap-400-and-S-P-SmallCap-600"
+}
