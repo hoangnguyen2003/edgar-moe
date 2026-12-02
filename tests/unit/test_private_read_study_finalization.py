@@ -126,6 +126,9 @@ def test_signed_delivery_mode_counts_only_evidence_bound_to_the_nominated_hour()
     report = final.summarize([manual, signed], env, end, baseline())
     assert report["observed_pairs"] == 1
     assert 0 in report["missing_slots"] and 1 not in report["missing_slots"]
+    assert report["observation_runs"] == [
+        signed["run"] | {"hourly_slot": 1, "conclusion": "unobserved"}
+    ]
     signed["receipt"]["scheduled_at"] = "2026-11-06T08:17:00.000Z"
     with pytest.raises(final.Refusal, match="signed_observation_slot_refused"):
         final.summarize([signed], env, end, baseline())
@@ -145,6 +148,21 @@ def test_foreign_or_mutated_receipts_cannot_enter_report(key, value):
     row["receipt"][key] = value
     with pytest.raises(final.Refusal):
         final.summarize([row], environment(), END, baseline())
+
+
+def test_report_preserves_receipt_to_collector_commit_mapping_and_refuses_invalid_commit():
+    first, second = record(0), record(4)
+    first["run"]["conclusion"] = "success"
+    second["run"].update(head_sha="d" * 40, conclusion="failure")
+    report = final.summarize([second, first], environment(), END, baseline())
+    assert report["observation_runs"] == [
+        first["run"] | {"hourly_slot": 0},
+        second["run"] | {"hourly_slot": 4},
+    ]
+    assert {cohort["collector_commit"] for cohort in report["cohorts"]} == {"c" * 40, "d" * 40}
+    second["run"]["head_sha"] = "invalid"
+    with pytest.raises(final.Refusal, match="observation_identity_or_provenance_refused"):
+        final.summarize([second], environment(), END, baseline())
 
 
 def test_errors_are_counted_without_including_failed_latency_in_success_quantiles():
