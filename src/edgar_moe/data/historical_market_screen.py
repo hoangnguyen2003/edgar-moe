@@ -207,7 +207,7 @@ def _verify_fixed_listing_history(
     for day in listing_days:
         if symbol == "EVRG":
             expected_tape = "A" if day < _EVERGY_TRANSFER else "C"
-        elif day >= _FIXED_TAPE_LOOKBACK_START:
+        elif fixed_tape is not None and day >= _FIXED_TAPE_LOOKBACK_START:
             expected_tape = fixed_tape
         else:
             continue
