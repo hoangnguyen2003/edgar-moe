@@ -237,6 +237,7 @@ def summarize(
     database_counts: Counter[str] = Counter()
     trace_counts: Counter[str] = Counter()
     workflow_counts: Counter[str] = Counter()
+    observation_runs: list[dict[str, Any]] = []
     degraded_pairs = 0
     pair_starts: list[datetime] = []
     for record in records:
@@ -246,6 +247,7 @@ def summarize(
         if (
             meta["head_branch"] != "main"
             or meta["run_attempt"] != 1
+            or not re.fullmatch(r"[a-f0-9]{40}", meta["head_sha"])
             or receipt.get("scope") != "separate_portfolio_study290_observation"
             or receipt.get("schema_version") != 2
             or receipt.get("host_sha256") != env["STUDY_DEPLOYMENT_HOST_SHA256"]
@@ -272,11 +274,20 @@ def summarize(
         pair_starts.append(stamp)
         degraded_pairs += receipt.get("status") == "degraded"
         conclusion = meta.get("conclusion")
-        workflow_counts[
-            conclusion
-            if conclusion in {"success", "failure", "cancelled", "timed_out"}
-            else "unobserved"
-        ] += 1
+        if conclusion not in {"success", "failure", "cancelled", "timed_out"}:
+            conclusion = "unobserved"
+        workflow_counts[conclusion] += 1
+        observation_runs.append(
+            {
+                "id": meta["id"],
+                "hourly_slot": slot,
+                "event": event,
+                "head_branch": meta["head_branch"],
+                "head_sha": meta["head_sha"],
+                "run_attempt": meta["run_attempt"],
+                "conclusion": conclusion,
+            }
+        )
         dates.add(stamp.date().isoformat())
         source_commits.add(meta["head_sha"])
         if len(receipt["samples"]) not in (1, 2):
@@ -410,6 +421,9 @@ def summarize(
         "duplicate_slots": duplicates,
         "utc_dates": sorted(dates),
         "collector_commits": sorted(source_commits),
+        "observation_runs": sorted(
+            observation_runs, key=lambda run: (run["hourly_slot"], run["id"])
+        ),
         "manual_setup_runs_included": False,
         "application_requests_by_finalizer": 0,
         "percentile_method": "nearest_rank_successful_requests_only_with_n",
@@ -452,6 +466,7 @@ def markdown(report: dict[str, Any]) -> str:
         f"Platform trace statuses: {report['platform_trace_status_counts']}; degraded pairs: {report['degraded_observation_pairs']}; workflow conclusions: {report['workflow_conclusion_counts']}. These are separate from HTTP/contract errors.",
         f"Missing slots: {report['missing_slots']}. Duplicate slots: {report['duplicate_slots']}.",
         setup_text,
+        "The JSON maps each observation run ID to its hourly slot and collector revision. The corresponding receipt is under that run ID in the evidence packet.",
         "",
         "Successful hosted HTTP latency (milliseconds, nearest-rank; each row retains its own sample count):",
         "",
