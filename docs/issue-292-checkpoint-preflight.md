@@ -291,8 +291,9 @@ history, and the transformation from the retained archive to the replay inputs.
   intervals. The liquidity screen admits regular-way listing intervals for
   CEG from February 2 and WBD from April 11. Earlier when-issued series are
   excluded even when their CUSIPs match the later regular-way shares. Version 3
-  also checks Evergy's Tape A to Tape C change on December 28. Missing bars are
-  counted separately from listed sessions.
+  checks Evergy's Tape A to Tape C change on December 28. For the 120-day
+  window it also checks the verified primary listing tapes for CBOE, FDS,
+  and VZ. Missing bars are counted separately from listed sessions.
 - `daily-bars.json` maps the archive security IDs to arrays of
   `session`, `symbol`, `close`, `volume` and `available_by` objects. An empty
   series explicitly accounts for a member whose reviewed archive has no bars.
@@ -512,6 +513,30 @@ intervals between the observations.
 [Endpoint evidence](../ops/issue292/lookback-endpoint-mapping-20261202.json) ·
 [August mapper revision](https://github.com/jadchaar/sec-cik-mapper/commit/2d7c25dc17ad78d171e41c5c50b032239317bf47) ·
 [August screener revision](https://github.com/rreichel3/US-Stock-Symbols/commit/0b2f7cc19ef9bca9cf9b5c4108377ba2d624009b)
+
+### Directory history and primary listing tapes
+
+The public December 28 push also binds the first-parent history at that
+revision. An offline audit verified the NYSE, Nasdaq, and AMEX ticker JSON at
+83 revisions from August 30 through that push. Their recorded commit times
+follow 82 of the 84 NYSE sessions in the lookback and the August 29 close.
+December 21 and December 28 have no corresponding revision. The public push
+establishes that the retained ancestry was available by the cutoff. Individual
+commit timestamps record the publisher's chronology.
+
+All 83 directories corroborate the same 500 cohort members by ticker and
+venue, accounting for the recorded NLOK/GEN change. CBOE, FDS, and VZ are
+absent throughout. Issuer and exchange filings identify their primary tapes.
+Cboe BZX supplies **Tape B** for CBOE. FDS and VZ were registered on NYSE and
+Nasdaq. Nasdaq's dual-listing rule retains CTA reporting for these NYSE
+securities, so the replay uses **Tape A** for both.
+[Evidence and filing hashes](../ops/issue292/primary-listing-tapes-20261202.json) ·
+[Cboe listing notice](https://cdn.cboe.com/resources/release_notes/2018/Reminder-Cboe-Corporate-Listing-Transfer.pdf) ·
+[Nasdaq's SEC rule filing](https://www.sec.gov/files/rules/sro/nasdaq/2009/34-59663-ex5a.pdf)
+
+These observations narrow the remaining archive join to dated share-class
+continuity and final bar versions. The directory does not supply permanent
+security identifiers or market bars.
 
 ## Pre-cutoff mapping and successor CUSIPs, December 1, 2026
 

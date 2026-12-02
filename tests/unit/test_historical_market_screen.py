@@ -246,6 +246,29 @@ def test_fixed_cohort_replay_binds_evergys_transfer_to_its_actual_tapes(
         assert selected[0]["symbol"] == "EVRG"
 
 
+@pytest.mark.parametrize(("symbol", "primary_tape"), [("CBOE", "B"), ("FDS", "A"), ("VZ", "A")])
+@pytest.mark.parametrize("archive_tape", ["A", "B", "C"])
+def test_fixed_cohort_replay_binds_primary_listing_tape(
+    tape_inputs, monkeypatch, symbol, primary_tape, archive_tape
+):
+    identity, listings, bars, _ = tape_inputs
+    monkeypatch.setattr(market, "SOURCE_ROSTER_SHA256", identity["binding"]["source_roster_sha256"])
+    identity["binding"]["members"][0]["symbol_at_snapshot"] = symbol
+    identity["results"][0]["anchor"]["symbol_at_cutoff"] = symbol
+    listings[0]["symbol"] = symbol
+    listings[0]["listing_tape"] = archive_tape
+    for row in bars["id-A"]:
+        row["symbol"] = symbol
+        row["source_tape"] = archive_tape
+
+    if archive_tape != primary_tape:
+        with pytest.raises(ValueError, match="historical_market_fixed_listing_tape_mismatch"):
+            replay_historical_screen(*tape_inputs)
+    else:
+        _, counts = replay_historical_screen(*tape_inputs)
+        assert counts["admitted_bar_sessions"] == 6
+
+
 def test_preserves_share_classes_and_uses_the_dated_symbol_for_each_session(inputs):
     selected, counts = replay_historical_screen(*inputs)
     assert [item["symbol"] for item in selected] == ["ALFA.B", "BETA"]
