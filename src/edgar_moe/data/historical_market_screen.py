@@ -37,6 +37,10 @@ _FIXED_FIRST_REGULAR_SESSIONS = {
     "CEG": date(2022, 2, 2),
     "WBD": date(2022, 4, 11),
 }
+# The primary listing determines the consolidated tape for these issuers.
+# See ops/issue292/primary-listing-tapes-20261202.json.
+_FIXED_PRIMARY_TAPES = {"CBOE": "B", "FDS": "A", "VZ": "A"}
+_FIXED_TAPE_LOOKBACK_START = date(2022, 8, 30)
 _EVERGY_TRANSFER = date(2022, 12, 28)
 
 
@@ -195,20 +199,23 @@ def _verify_fixed_listing_history(
     if first_session is not None and any(period.start < first_session for period in periods):
         raise ValueError("historical_market_fixed_listing_predates_first_session")
 
-    if (
-        require_tape
-        and symbol == "EVRG"
-        and any(
-            not any(
-                period.includes(day)
-                and period.symbol == symbol
-                and period.tape == ("A" if day < _EVERGY_TRANSFER else "C")
-                for period in periods
-            )
-            for day in listing_days
-        )
-    ):
-        raise ValueError("historical_market_fixed_listing_tape_mismatch")
+    if not require_tape:
+        return
+    fixed_tape = _FIXED_PRIMARY_TAPES.get(symbol)
+    if fixed_tape is None and symbol != "EVRG":
+        return
+    for day in listing_days:
+        if symbol == "EVRG":
+            expected_tape = "A" if day < _EVERGY_TRANSFER else "C"
+        elif fixed_tape is not None and day >= _FIXED_TAPE_LOOKBACK_START:
+            expected_tape = fixed_tape
+        else:
+            continue
+        if not any(
+            period.includes(day) and period.symbol == symbol and period.tape == expected_tape
+            for period in periods
+        ):
+            raise ValueError("historical_market_fixed_listing_tape_mismatch")
 
 
 def _screen_bars(

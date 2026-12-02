@@ -1,0 +1,105 @@
+{
+  "schema_version": 1,
+  "scope": "lookback_directory_history_and_primary_consolidated_tape_corroboration",
+  "source_roster_sha256": "9d9637f631c05d2bc4dbb3cb2d865ea44bc99bdb1bd047f7c2326f8e0554f1d6",
+  "lookback_start": "2022-08-30",
+  "cutoff": "2022-12-28T23:23:50+00:00",
+  "directory_history": {
+    "opening_push": {
+      "repository": "rreichel3/US-Stock-Symbols",
+      "commit": "0b2f7cc19ef9bca9cf9b5c4108377ba2d624009b",
+      "observed_public_push_at": "2022-08-30T00:23:38Z",
+      "gh_archive_event_id": "23705510502",
+      "gh_archive_event_sha256": "e5d341a566c60fffee6039334e8ef7c76d9a240f5d88434b6ba8fcb96eb7ff16",
+      "gh_archive_hour_url": "https://data.gharchive.org/2022-08-30-0.json.gz",
+      "gh_archive_hour_sha256": "04cc41a4adea1e30df5f26a481650f26c397d8a6568148a1f81f61f971b9a568"
+    },
+    "closing_push": {
+      "repository": "rreichel3/US-Stock-Symbols",
+      "commit": "e4a80146649935d7b7104efd586a8cb83721c14d",
+      "observed_public_push_at": "2022-12-28T00:16:42Z",
+      "gh_archive_event_id": "26113237237",
+      "gh_archive_event_sha256": "f52a8f62480c1886ab90af55673c4a4e186ad324533efec0003c49bffd0ce756",
+      "gh_archive_hour_url": "https://data.gharchive.org/2022-12-28-0.json.gz",
+      "gh_archive_hour_sha256": "585e2e98ff288658b1a60ac10d62f93781fd8548451dcd4109665fa771ef4d15"
+    },
+    "counts": {
+      "calendar_sessions_in_lookback_through_cutoff": 84,
+      "candidate_symbols_always_corroborated": 500,
+      "distinct_preceding_sessions_in_lookback": 82,
+      "distinct_ticker_json_blobs": 229,
+      "fixed_candidates": 503,
+      "maximum_matched_per_observation": 500,
+      "minimum_matched_per_observation": 500,
+      "observations": 83
+    },
+    "sessions_without_exact_preceding_snapshot": [
+      "2022-12-21",
+      "2022-12-28"
+    ],
+    "verified_comparison_sha256": "f77cad3742d72e3afa45b8edecfca622e3917c3ab60ebdc69f31e5059f2d0c49"
+  },
+  "primary_listings": {
+    "CBOE": {
+      "primary_exchange": "Cboe BZX",
+      "consolidated_tape": "B",
+      "filings": [
+        "cboe-10q"
+      ]
+    },
+    "FDS": {
+      "primary_exchange": "NYSE",
+      "additional_exchange": "Nasdaq",
+      "consolidated_tape": "A",
+      "filings": [
+        "fds-10k",
+        "fds-8k"
+      ]
+    },
+    "VZ": {
+      "primary_exchange": "NYSE",
+      "additional_exchange": "Nasdaq",
+      "consolidated_tape": "A",
+      "filings": [
+        "vz-10k",
+        "vz-10q"
+      ]
+    }
+  },
+  "issuer_filing_receipts": {
+    "cboe-10q": {
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1374310/0001558370-22-016342.txt",
+      "accepted_at_utc": "2022-11-04T12:16:03+00:00",
+      "sha256": "0ab4f1ec779accfad5fef3c5760d1206d6c782fec512b5fa3af8cd5a49580fb0"
+    },
+    "fds-10k": {
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1013237/0001013237-22-000159.txt",
+      "accepted_at_utc": "2022-10-21T12:00:55+00:00",
+      "sha256": "f7d57fa19d0c823d299532e0708992891646c28bcc3e14a44fbc25ed6203a3c7"
+    },
+    "fds-8k": {
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1013237/0001013237-22-000199.txt",
+      "accepted_at_utc": "2022-12-20T11:57:21+00:00",
+      "sha256": "a203cf0a3dc5e0c9241e4864224c2cf662212a2581b67deebe717a0a83c1c766"
+    },
+    "vz-10q": {
+      "source_url": "https://www.sec.gov/Archives/edgar/data/732712/0000732712-22-000050.txt",
+      "accepted_at_utc": "2022-10-25T19:20:39+00:00",
+      "sha256": "4dfb70670e6f25b18c01272ff64079e06fcdc01b77377ad84c07d1a7cbd3feeb"
+    },
+    "vz-10k": {
+      "source_url": "https://www.sec.gov/Archives/edgar/data/732712/0000732712-22-000008.txt",
+      "accepted_at_utc": "2022-02-11T19:04:46+00:00",
+      "sha256": "3f42125ade24e67bcac740c096e774e00943a81d92d992c734dfed42a0e1aeb6"
+    }
+  },
+  "venue_rule_sources": {
+    "nasdaq_dual_listing": "https://www.sec.gov/files/rules/sro/nasdaq/2009/34-59663-ex5a.pdf",
+    "tape_a_primary_listing": "https://www.govinfo.gov/content/pkg/FR-2020-03-24/pdf/2020-03760.pdf",
+    "cboe_listing_transfer": "https://cdn.cboe.com/resources/release_notes/2018/Reminder-Cboe-Corporate-Listing-Transfer.pdf",
+    "factset_dual_listing": "https://ir.nasdaq.com/news-releases/news-release-details/factset-research-systems-dual-lists-its-common-stock-nasdaq-and",
+    "verizon_dual_listing": "https://ir.nasdaq.com/static-files/6442ecff-8e91-45f1-88e2-39d10ef63aaf"
+  },
+  "complete_listing_intervals_verified": false,
+  "market_rows_verified": false
+}
