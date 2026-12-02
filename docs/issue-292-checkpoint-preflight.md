@@ -297,7 +297,9 @@ history, and the transformation from the retained archive to the replay inputs.
 - `daily-bars.json` maps the archive security IDs to arrays of
   `session`, `symbol`, `close`, `volume` and `available_by` objects. An empty
   series explicitly accounts for a member whose reviewed archive has no bars.
-  Use contemporaneous USD prices and share volumes with their original units.
+  Use contemporaneous USD closes and share volumes on the cutoff share basis.
+  The source review records the archive's original units and any split
+  conversions used to produce these inputs.
   Each bar must fall within its listing interval and have been available after
   the session close and by the bound archive release. Version 3 includes the
   archive's `source_tape` on each bar and checks it against the active listing
@@ -689,6 +691,16 @@ and documents the price and volume adjustment separately.
 The [split evidence receipt](../ops/issue292/sec-split-boundaries-20261202.json)
 binds the disclosures to the fixed cohort. The full corporate-action inventory
 and the underlying market bars still require verification.
+
+DoltHub's pinned December 28 revision returned 161 split entries across the
+lookback. A literal comparison against all 503 cohort tickers found entries
+for Copart only. Its November 4 date matches the clearing notice. Its other
+date, October 5, precedes the required October 31 shareholder approval.
+Bio-Techne's confirmed November 30 split was absent. A targeted query of a
+later revision returned the same results for both issuers. Use independently
+verified corporate actions when assessing this archive's adjustment basis.
+[DoltHub cross-check](../ops/issue292/dolt-split-crosscheck-20261202.json) ·
+[Copart quarterly filing](https://www.sec.gov/Archives/edgar/data/900075/000090007522000065/cprt-20221031.htm)
 
 ## Consolidated tape archive coverage, November 30, 2026
 

@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "scope": "historical_split_register_source_crosscheck",
+  "database": "post-no-preference/stocks",
+  "source_revision": "0cl0kenipoa5uapcenohfi6rc9q3r5bj",
+  "observed_current_revision": "hnqbl1bi26ik41tfa7t0ulp1b09p7352",
+  "lookback_start": "2022-08-30",
+  "cutoff_utc": "2022-12-28T23:23:50+00:00",
+  "identity_result_sha256": "7692b4289ea13e15b738380e1bfb933a20d076cad2238ff6920258cb26efdd99",
+  "verified_split_evidence_sha256": "7c45b522d919d3129b25078fd8948ab68158b0d745c1c689770c4ef9b731e7cb",
+  "pinned_query_sha256": "254e5fbc8e373eadd9a4a3f56f38449dd8570a5716adfa504898cf8cd61341c9",
+  "comparison_query_sha256": "f3643ec7bc616590c4fb68bfc7412a525d359e79213b95c422f310fb8cabdef9",
+  "pinned_split_rows_examined": 161,
+  "fixed_cohort_literal_symbol_matches": 1,
+  "per_issuer_comparison": [
+    {
+      "issuer_symbol": "CPRT",
+      "verified_split_session": "2022-11-04",
+      "pinned_matches": 1,
+      "pinned_conflicting_dates": 1,
+      "current_check_same_result": true
+    },
+    {
+      "issuer_symbol": "TECH",
+      "verified_split_session": "2022-11-30",
+      "pinned_matches": 0,
+      "pinned_conflicting_dates": 0,
+      "current_check_same_result": true
+    }
+  ],
+  "split_register_accepted_for_replay": false,
+  "market_bar_rows_retrieved": 0,
+  "original_archive_publication_verified": false
+}
