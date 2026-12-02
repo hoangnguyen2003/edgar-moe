@@ -663,6 +663,33 @@ Join each session to its dated listing and share-class identity. Treat archive
 gaps and missing observations explicitly. The current IEX derivatives are
 insufficient for that replay.
 
+### Split adjustment through the cutoff
+
+The retained 503-security roster and five complete SEC submissions establish
+the following boundaries. Each submission's acceptance time is before the
+December 28 cutoff. The first split-adjusted trading session determines the
+share basis for a daily close.
+
+| Security | First split-adjusted session | Ratio | Effect on the fixed screen |
+| --- | --- | --- | --- |
+| NDAQ | 2022-08-29 | 3 for 1 | The lookback starts August 30 on the new share basis. [Nasdaq 8-K](https://www.sec.gov/Archives/edgar/data/1120193/000119312522197571/d346485d8k.htm) |
+| CPRT | 2022-11-04 | 2 for 1 | Convert bars from earlier sessions to the cutoff share basis. [OCC notice](https://infomemo.theocc.com/infomemos?number=51286) |
+| TECH | 2022-11-30 | 4 for 1 | Convert bars from earlier sessions to the cutoff share basis. [Bio-Techne filing](https://www.sec.gov/Archives/edgar/data/842023/000155837022015710/tmb-20221027xex99d2.htm) |
+| PCAR | 2023-02-08 | 3 for 2 | December bars use the share basis in effect before the February split. [PACCAR 8-K](https://www.sec.gov/Archives/edgar/data/75362/000119312522300014/d425318d8k.htm) · [OCC notice](https://infomemo.theocc.com/infomemos?number=51729) |
+| PANW | 2022-09-14 | 3 for 1 | The June 2023 index addition falls after the fixed cohort cutoff. [S&P announcement](https://press.spglobal.com/2023-06-02-Palo-Alto-Networks-Set-to-S-P-500-Others-to-Join-S-P-MidCap-400-and-S-P-SmallCap-600) |
+
+For a raw bar before an eligible split, divide its close by the share ratio
+and multiply its volume by the same ratio. This preserves close times volume
+before rounding and puts the last-price filter on the cutoff share basis.
+The archive review needs the effective dates and the adjustment basis for
+both fields. Alpaca documents its `asof` parameter as a symbol-identity date
+and documents the price and volume adjustment separately.
+[Alpaca historical bars](https://docs.alpaca.markets/us/reference/stockbars)
+
+The [split evidence receipt](../ops/issue292/sec-split-boundaries-20261202.json)
+binds the disclosures to the fixed cohort. The full corporate-action inventory
+and the underlying market bars still require verification.
+
 ## Consolidated tape archive coverage, November 30, 2026
 
 The public CTA closing-summary index lists files for all **248 NYSE
