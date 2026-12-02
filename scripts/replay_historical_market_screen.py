@@ -57,13 +57,16 @@ def _pinned(fd: int, filename: str, limit: int, expected: Any) -> bytes:
 
 def verify_inputs(
     fd: int, review_digest: str, identity_digest: str
-) -> tuple[dict[str, Any], Any, Any]:
+) -> tuple[dict[str, Any], Any, Any, Any]:
     review = decode_json(_pinned(fd, "review.json", 65536, review_digest))
+    fields = _REVIEW_FIELDS
+    if isinstance(review, dict) and review.get("schema_version") == 4:
+        fields = _REVIEW_FIELDS | {"split_actions_sha256"}
     if (
         not isinstance(review, dict)
-        or set(review) != _REVIEW_FIELDS
+        or set(review) != fields
         or type(review["schema_version"]) is not int
-        or review["schema_version"] not in (2, 3)
+        or review["schema_version"] not in (2, 3, 4)
         or review["scope"] != "private_historical_market_screen_replay"
         or review["identity_result_sha256"] != identity_digest
         or not isinstance(review["source_version"], str)
@@ -71,12 +74,18 @@ def verify_inputs(
     ):
         raise ValueError("historical_market_invalid_review")
     _pinned(fd, "source-release.evidence", 4 * 1024**2, review["source_release_evidence_sha256"])
+    actions = (
+        decode_json(_pinned(fd, "split-actions.json", 2 * 1024**2, review["split_actions_sha256"]))
+        if review["schema_version"] == 4
+        else None
+    )
     return (
         review,
         decode_json(
             _pinned(fd, "listing-intervals.json", 8 * 1024**2, review["listing_intervals_sha256"])
         ),
         decode_json(_pinned(fd, "daily-bars.json", 64 * 1024**2, review["daily_bars_sha256"])),
+        actions,
     )
 
 
@@ -146,7 +155,7 @@ def assess(args: argparse.Namespace) -> dict[str, Any]:
         raise ValueError("historical_market_missing_dataset_binding_inputs")
     identity_digest = args.identity_result.removesuffix(".json").rsplit("-", 1)[-1]
     with _capture_directory(args.inputs, root=ARTIFACT_ROOT) as fd:
-        policy, listings, bars = verify_inputs(fd, args.review_sha256, identity_digest)
+        policy, listings, bars, actions = verify_inputs(fd, args.review_sha256, identity_digest)
         binding = (
             decode_json(_pinned(fd, "dataset-binding.json", 65536, args.dataset_binding_sha256))
             if args.dataset_binding_sha256 is not None
@@ -160,7 +169,7 @@ def assess(args: argparse.Namespace) -> dict[str, Any]:
             identity, lambda name, limit: _read_private_file(fd, name, limit)
         )
     selected, counts = historical_market_screen.replay_historical_screen(
-        reconciled, listings, bars, policy
+        reconciled, listings, bars, policy, split_actions=actions
     )
     selection_bytes = canonical_bytes(selected) + b"\n"
     result = {
@@ -185,6 +194,8 @@ def assess(args: argparse.Namespace) -> dict[str, Any]:
         "historical_membership_verified": False,
         "publication_gate_released": False,
     }
+    if "split_actions_sha256" in policy:
+        result["split_actions_sha256"] = policy["split_actions_sha256"]
     if reconciled is not identity:
         algorithms["historical_successor_algorithm_sha256"] = digest(
             Path(historical_successor_identity.__file__).read_bytes()

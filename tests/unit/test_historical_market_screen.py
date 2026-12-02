@@ -310,6 +310,106 @@ def test_preserves_share_classes_and_uses_the_dated_symbol_for_each_session(inpu
     assert replay_historical_screen(*inputs) == (selected, counts)
 
 
+@pytest.fixture
+def raw_inputs(tape_inputs):
+    _, _, bars, policy = tape_inputs
+    policy["schema_version"] = 4
+    for series in bars.values():
+        for row in series:
+            row["unadjusted_close"] = row.pop("close")
+            row["unadjusted_volume"] = row.pop("volume")
+    return tape_inputs
+
+
+def split_action(archive_id, day, before, after, available_by):
+    return {
+        "archive_security_id": archive_id,
+        "first_adjusted_session": day,
+        "pre_split_shares": before,
+        "post_split_shares": after,
+        "available_by": available_by,
+    }
+
+
+def test_raw_replay_uses_cutoff_share_price_and_keeps_dollar_volume(raw_inputs):
+    _, _, bars, policy = raw_inputs
+    policy["minimum_sessions"] = 1
+    bars["id-B"].pop()
+    actions = [split_action("id-B", "2022-12-28", 2, 3, "2022-12-21T15:00:00Z")]
+
+    selected, counts = replay_historical_screen(*raw_inputs, split_actions=actions)
+
+    assert selected[0]["symbol"] == "ALFA.B"
+    assert selected[0]["screen_last_price"] == 6.666667
+    assert selected[0]["screen_median_dollar_volume"] == 3000
+    assert counts["admitted_split_actions"] == 1
+    assert counts["split_adjusted_bar_sessions"] == 1
+
+    policy["minimum_price"] = 7
+    selected, counts = replay_historical_screen(*raw_inputs, split_actions=actions)
+    assert selected[1]["symbol"] == "ALFA"
+    assert counts["minimum_price"] == 1
+
+
+@pytest.mark.parametrize(
+    ("symbol", "date", "ratio"), [("CPRT", "2022-11-04", 2), ("TECH", "2022-11-30", 4)]
+)
+def test_raw_cohort_requires_independently_confirmed_splits(
+    raw_inputs, monkeypatch, symbol, date, ratio
+):
+    identity, listings, bars, policy = raw_inputs
+    monkeypatch.setattr(market, "SOURCE_ROSTER_SHA256", identity["binding"]["source_roster_sha256"])
+    policy["lookback_start"] = "2022-08-30"
+    identity["binding"]["members"][0]["symbol_at_snapshot"] = symbol
+    identity["results"][0]["anchor"]["symbol_at_cutoff"] = symbol
+    listings[0]["symbol"] = symbol
+    for row in bars["id-A"]:
+        row["symbol"] = symbol
+    action = split_action("id-A", date, 1, ratio, "2022-09-01T15:00:00Z")
+
+    for invalid in ([], [action | {"post_split_shares": ratio + 1}]):
+        with pytest.raises(ValueError, match="fixed_split_mismatch"):
+            replay_historical_screen(*raw_inputs, split_actions=invalid)
+    if symbol == "CPRT":
+        invalid = action | {"first_adjusted_session": "2022-10-05"}
+        with pytest.raises(ValueError, match="fixed_split_mismatch"):
+            replay_historical_screen(*raw_inputs, split_actions=[action, invalid])
+
+    _, counts = replay_historical_screen(*raw_inputs, split_actions=[action])
+    assert counts["admitted_split_actions"] == 1
+    assert counts["split_adjusted_bar_sessions"] == 0
+
+
+@pytest.mark.parametrize(
+    "case", ["duplicate", "late_disclosure", "after_cutoff", "unbound_id", "holiday"]
+)
+def test_raw_replay_refuses_invalid_split_boundaries(raw_inputs, case):
+    action = split_action("id-B", "2022-12-28", 2, 3, "2022-12-21T15:00:00Z")
+    actions = [action]
+    if case == "duplicate":
+        actions.append(action)
+    elif case == "late_disclosure":
+        action["available_by"] = "2022-12-29T15:00:00Z"
+    elif case == "after_cutoff":
+        action["first_adjusted_session"] = "2023-02-08"
+    elif case == "unbound_id":
+        action["archive_security_id"] = "unknown"
+    else:
+        action["first_adjusted_session"] = "2022-12-26"
+    with pytest.raises(ValueError, match="unbound_duplicate_or_late_split"):
+        replay_historical_screen(*raw_inputs, split_actions=actions)
+
+
+def test_raw_replay_requires_explicit_unadjusted_fields(raw_inputs):
+    _, _, bars, _ = raw_inputs
+    record = bars["id-B"][0]
+    record["close"] = record.pop("unadjusted_close")
+    record["volume"] = record.pop("unadjusted_volume")
+
+    with pytest.raises(ValueError, match="invalid_bar_fields"):
+        replay_historical_screen(*raw_inputs, split_actions=[])
+
+
 def test_coverage_counts_only_sessions_closed_at_release_and_accepts_zero_volume(inputs):
     identity, listings, bars, policy = inputs
     policy["source_available_by"] = "2022-12-28T20:00:00Z"
@@ -375,7 +475,7 @@ def test_fails_closed_on_invalid_or_incomplete_market_evidence(inputs, case):
         replay_historical_screen(identity, listings, bars, policy)
 
 
-def write_fixture(path: Path, inputs):
+def write_fixture(path: Path, inputs, split_actions=None):
     identity, listings, bars, policy = inputs
     path.mkdir(mode=0o700)
     values = {
@@ -393,6 +493,9 @@ def write_fixture(path: Path, inputs):
         "daily_bars_sha256": digest(values["daily-bars.json"]),
         **policy,
     }
+    if split_actions is not None:
+        values["split-actions.json"] = canonical_bytes(split_actions)
+        review["split_actions_sha256"] = digest(values["split-actions.json"])
     values["review.json"] = canonical_bytes(review)
     for name, payload in values.items():
         target = path / name
@@ -525,6 +628,33 @@ def test_tape_bound_report_retains_the_package_version(tmp_path, monkeypatch, ta
         (args.inputs / "listing-intervals.json").read_bytes()
     )
     assert report["daily_bars_sha256"] == digest((args.inputs / "daily-bars.json").read_bytes())
+
+
+def test_raw_package_hash_binds_split_actions_before_identity_replay(
+    tmp_path, monkeypatch, raw_inputs
+):
+    actions = [split_action("id-B", "2022-12-28", 2, 3, "2022-12-21T15:00:00Z")]
+    args, identity = write_fixture(tmp_path / "inputs", raw_inputs, actions)
+    monkeypatch.setattr(command, "ARTIFACT_ROOT", tmp_path)
+    monkeypatch.setattr(command, "replay_identity", lambda _: (identity, "a" * 64, "b" * 64))
+    report = command.assess(args)
+
+    path = args.inputs / "split-actions.json"
+    assert report["schema_version"] == 4
+    assert report["split_actions_sha256"] == digest(path.read_bytes())
+    assert report["screen_counts"]["admitted_split_actions"] == 1
+    assert report["screen_counts"]["split_adjusted_bar_sessions"] == 1
+    assert not report["historical_membership_verified"]
+
+    monkeypatch.setattr(
+        command, "replay_identity", lambda _: pytest.fail("identity replay started")
+    )
+    path.write_bytes(path.read_bytes() + b" ")
+    with pytest.raises(ValueError, match="input_digest_mismatch"):
+        command.assess(args)
+    path.unlink()
+    with pytest.raises(FileNotFoundError):
+        command.assess(args)
 
 
 @pytest.mark.parametrize(

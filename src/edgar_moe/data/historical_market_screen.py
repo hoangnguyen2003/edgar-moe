@@ -7,6 +7,7 @@ import re
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date, datetime
+from fractions import Fraction
 from typing import Any
 
 import pandas_market_calendars as mcal
@@ -42,6 +43,13 @@ _FIXED_FIRST_REGULAR_SESSIONS = {
 _FIXED_PRIMARY_TAPES = {"CBOE": "B", "FDS": "A", "VZ": "A"}
 _FIXED_TAPE_LOOKBACK_START = date(2022, 8, 30)
 _EVERGY_TRANSFER = date(2022, 12, 28)
+# Independent boundaries and the rejected archive date are documented in
+# ops/issue292/sec-split-boundaries-20261202.json and dolt-split-crosscheck-20261202.json.
+_FIXED_SPLITS = {
+    "CPRT": (date(2022, 11, 4), Fraction(2)),
+    "TECH": (date(2022, 11, 30), Fraction(4)),
+}
+_REFUTED_SPLIT = ("CPRT", date(2022, 10, 5))
 
 
 def _date(value: Any) -> date:
@@ -223,6 +231,62 @@ def _verify_fixed_listing_history(
             raise ValueError("historical_market_fixed_listing_tape_mismatch")
 
 
+def _split_factors(
+    actions: Any,
+    listings: dict[str, list[Listing]],
+    cohort: dict[str, UniverseMember],
+    sessions: set[date],
+    lookback: date,
+    archive_release: datetime,
+    *,
+    verify_fixed_history: bool,
+) -> dict[str, dict[date, Fraction]]:
+    if not isinstance(actions, list) or len(actions) > 10 * len(listings):
+        raise ValueError("historical_market_invalid_split_actions")
+    factors: dict[str, dict[date, Fraction]] = defaultdict(dict)
+    fields = {
+        "archive_security_id",
+        "first_adjusted_session",
+        "pre_split_shares",
+        "post_split_shares",
+        "available_by",
+    }
+    for action in actions:
+        if not isinstance(action, dict) or set(action) != fields:
+            raise ValueError("historical_market_invalid_split_actions")
+        archive_id = action["archive_security_id"]
+        day = _date(action["first_adjusted_session"])
+        before, after = action["pre_split_shares"], action["post_split_shares"]
+        periods = listings.get(archive_id) if isinstance(archive_id, str) else None
+        if (
+            not periods
+            or day <= lookback
+            or day not in sessions
+            or not any(period.includes(day) for period in periods)
+            or day in factors[archive_id]
+            or instant(action["available_by"]) > archive_release
+            or any(
+                type(value) is not int or not 1 <= value <= 1_000_000 for value in (before, after)
+            )
+            or before == after
+        ):
+            raise ValueError("historical_market_unbound_duplicate_or_late_split")
+        symbol = cohort[periods[0].cusip].symbol
+        if verify_fixed_history and (symbol, day) == _REFUTED_SPLIT:
+            raise ValueError("historical_market_fixed_split_mismatch")
+        factors[archive_id][day] = Fraction(after, before)
+
+    if verify_fixed_history:
+        for archive_id, periods in listings.items():
+            expected = _FIXED_SPLITS.get(cohort[periods[0].cusip].symbol)
+            if expected is None:
+                continue
+            day, ratio = expected
+            if day > lookback and day in sessions and factors.get(archive_id, {}).get(day) != ratio:
+                raise ValueError("historical_market_fixed_split_mismatch")
+    return factors
+
+
 def _screen_bars(
     raw: Any,
     listings: dict[str, list[Listing]],
@@ -233,12 +297,27 @@ def _screen_bars(
     *,
     require_tape: bool,
     verify_fixed_history: bool,
+    use_raw_bars: bool,
+    split_actions: Any,
 ) -> tuple[dict[str, list[dict[str, Any]]], dict[str, int]]:
     if not isinstance(raw, dict) or set(raw) != set(listings):
         raise ValueError("historical_market_incomplete_bar_inputs")
     by_symbol: dict[str, list[dict[str, Any]]] = {}
     calendar = mcal.get_calendar("NYSE")
     schedule = calendar.schedule(start_date=lookback, end_date=screen_date)
+    factors = (
+        _split_factors(
+            split_actions,
+            listings,
+            cohort,
+            {session.date() for session in schedule.index},
+            lookback,
+            archive_release,
+            verify_fixed_history=verify_fixed_history,
+        )
+        if use_raw_bars
+        else {}
+    )
     closes = {
         session.date(): close.to_pydatetime()
         for session, close in schedule["market_close"].items()
@@ -248,7 +327,11 @@ def _screen_bars(
     listed_closed_sessions = 0
     admitted_bar_sessions = 0
     candidates_missing_bar_sessions = 0
-    fields = {"session", "symbol", "available_by", "close", "volume"}
+    adjusted_bar_sessions = 0
+    close_field, volume_field = (
+        ("unadjusted_close", "unadjusted_volume") if use_raw_bars else ("close", "volume")
+    )
+    fields = {"session", "symbol", "available_by", close_field, volume_field}
     if require_tape:
         fields.add("source_tape")
     for archive_id, periods in listings.items():
@@ -260,16 +343,18 @@ def _screen_bars(
             raise ValueError("historical_market_invalid_bar_count")
         days: set[date] = set()
         bars = []
+        security_factors = factors.get(archive_id, {})
         for bar in series:
             if not isinstance(bar, dict) or set(bar) != fields:
                 raise ValueError("historical_market_invalid_bar_fields")
             day, available = _date(bar["session"]), instant(bar["available_by"])
+            close, volume = bar[close_field], bar[volume_field]
             if (
                 day in days
                 or day not in closes
                 or not closes[day] <= available <= archive_release
-                or not _number(bar["close"], minimum=0)
-                or not _number(bar["volume"], minimum=0, inclusive=True)
+                or not _number(close, minimum=0)
+                or not _number(volume, minimum=0, inclusive=True)
                 or not any(
                     period.includes(day)
                     and period.symbol == bar["symbol"]
@@ -278,23 +363,43 @@ def _screen_bars(
                 )
             ):
                 raise ValueError("historical_market_unbound_duplicate_or_late_bar")
+            if security_factors:
+                factor = math.prod(
+                    ratio for effective, ratio in security_factors.items() if day < effective
+                )
+                if factor != 1:
+                    adjusted_close = Fraction(close) / factor
+                    adjusted_volume = Fraction(volume) * factor
+                    if max(adjusted_close, adjusted_volume) > 1e20 or float(adjusted_close) == 0:
+                        raise ValueError("historical_market_invalid_adjusted_bar")
+                    close, volume = float(adjusted_close), float(adjusted_volume)
+                    adjusted_bar_sessions += 1
             days.add(day)
-            bars.append({"t": day.isoformat(), "c": bar["close"], "v": bar["volume"]})
+            bars.append({"t": day.isoformat(), "c": close, "v": volume})
         by_symbol[symbol] = bars
         listed_sessions = sum(any(period.includes(day) for period in periods) for day in closes)
         listed_closed_sessions += listed_sessions
         admitted_bar_sessions += len(days)
         candidates_missing_bar_sessions += int(len(days) < listed_sessions)
-    return by_symbol, {
+    coverage = {
         "listed_closed_sessions": listed_closed_sessions,
         "admitted_bar_sessions": admitted_bar_sessions,
         "missing_bar_sessions": listed_closed_sessions - admitted_bar_sessions,
         "candidates_missing_bar_sessions": candidates_missing_bar_sessions,
     }
+    if use_raw_bars:
+        coverage["admitted_split_actions"] = sum(map(len, factors.values()))
+        coverage["split_adjusted_bar_sessions"] = adjusted_bar_sessions
+    return by_symbol, coverage
 
 
 def replay_historical_screen(
-    identity: dict[str, Any], listings: Any, bars: Any, policy: dict[str, Any]
+    identity: dict[str, Any],
+    listings: Any,
+    bars: Any,
+    policy: dict[str, Any],
+    *,
+    split_actions: Any = None,
 ) -> tuple[list[dict[str, Any]], dict[str, int]]:
     cutoff = instant(identity["binding"]["cutoff"])
     archive_release = instant(policy["source_available_by"])
@@ -318,7 +423,7 @@ def replay_historical_screen(
         or not _number(price, minimum=0)
     ):
         raise ValueError("historical_market_screen_policy")
-    require_tape = policy.get("schema_version") == 3
+    require_tape = policy.get("schema_version") in (3, 4)
     intervals = _listing_intervals(
         listings, cohort, archive_release, screen_date, require_tape=require_tape
     )
@@ -345,6 +450,8 @@ def replay_historical_screen(
         require_tape=require_tape,
         verify_fixed_history=identity["binding"].get("source_roster_sha256")
         == SOURCE_ROSTER_SHA256,
+        use_raw_bars=policy.get("schema_version") == 4,
+        split_actions=split_actions,
     )
     ranked, counts = screen_liquid_universe(
         list(cohort.values()),
