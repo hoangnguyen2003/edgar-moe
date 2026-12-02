@@ -357,6 +357,61 @@ def test_original_attempt_must_match_the_listed_run_identity():
         final.first_attempt(listed, lambda *_: json.dumps(foreign).encode())
 
 
+def test_unfiltered_listing_selects_signed_main_runs_across_pages():
+    def run(run_id, created, event="workflow_dispatch", branch="main"):
+        return {
+            "id": run_id,
+            "created_at": created.isoformat(),
+            "event": event,
+            "head_branch": branch,
+        }
+
+    final_slot = run(200, END - timedelta(minutes=43))
+    initial_slot = run(100, START + timedelta(minutes=17))
+    pages = [
+        [run(201, END), final_slot]
+        + [run(199 - i, END - timedelta(hours=i + 1), event="schedule") for i in range(98)],
+        [
+            run(101, START + timedelta(hours=1), branch="feature"),
+            initial_slot,
+            run(99, START - timedelta(seconds=1)),
+        ],
+    ]
+
+    def fetch(*args):
+        assert args == (
+            "api",
+            "--method",
+            "GET",
+            f"repos/{final.REPOSITORY}/actions/workflows/{final.WORKFLOW}/runs",
+            "-f",
+            "per_page=100",
+            "-f",
+            f"page={3 - len(pages)}",
+        )
+        return json.dumps({"workflow_runs": pages.pop(0)}).encode()
+
+    assert final.list_study_runs(START, END, "workflow_dispatch", fetch) == [
+        final_slot,
+        initial_slot,
+    ]
+    assert not pages
+
+
+@pytest.mark.parametrize("duplicate", [True, False])
+def test_run_listing_refuses_duplicate_ids_and_newer_out_of_order_rows(duplicate):
+    rows = [
+        record(0)["run"] | {"created_at": START.isoformat()},
+        record(0 if duplicate else 1)["run"]
+        | {"created_at": (START + timedelta(seconds=0 if duplicate else 1)).isoformat()},
+    ]
+
+    with pytest.raises(final.Refusal, match="run_listing_order_or_identity_refused"):
+        final.list_study_runs(
+            START, END, "schedule", lambda *_: json.dumps({"workflow_runs": rows}).encode()
+        )
+
+
 def test_before_expiry_finalizer_performs_no_actions_query_or_download(tmp_path, monkeypatch):
     class FrozenDatetime(datetime):
         @classmethod

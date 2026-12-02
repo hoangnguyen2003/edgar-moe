@@ -546,13 +546,14 @@ def markdown(report: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def collect(
-    env: dict[str, str], destination: Path
-) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    start, end = window(env)
-    event = observation_event(env.get("STUDY_DELIVERY_MODE", ""))
-    fetch = partial(gh, retry_transient=True)
-    records, missing = [], []
+def list_study_runs(
+    start: datetime, end: datetime, event: str, fetch: Callable[..., bytes]
+) -> list[dict[str, Any]]:
+    # GitHub's filtered run index can lag behind this workflow's unfiltered feed.
+    # Check window and provenance locally before looking up any artifacts.
+    selected = []
+    seen = set()
+    previous = None
     for page in range(1, 6):
         raw = fetch(
             "api",
@@ -560,62 +561,77 @@ def collect(
             "GET",
             f"repos/{REPOSITORY}/actions/workflows/{WORKFLOW}/runs",
             "-f",
-            f"event={event}",
-            "-f",
-            "branch=main",
-            "-f",
-            f"created={start.isoformat()}..{end.isoformat()}",
-            "-f",
             "per_page=100",
             "-f",
             f"page={page}",
         )
         runs = json.loads(raw)["workflow_runs"]
         for run in runs:
-            if run["event"] != event or run["head_branch"] != "main":
-                raise Refusal("run_provenance_refused")
-            run = first_attempt(run, fetch)
-            name = f"private-read-study-{run['id']}-1"
-            artifacts = json.loads(
-                fetch("api", f"repos/{REPOSITORY}/actions/runs/{run['id']}/artifacts?per_page=100")
-            )["artifacts"]
-            match = [a for a in artifacts if a["name"] == name and not a["expired"]]
-            if len(match) != 1:
-                missing.append(
-                    {
-                        "run_id": run["id"],
-                        "conclusion": run["conclusion"],
-                        "reason": "retained_artifact_missing",
-                    }
-                )
-                continue
-            files = archive_files(
-                fetch("api", f"repos/{REPOSITORY}/actions/artifacts/{match[0]['id']}/zip")
-            )
-            receipt = json.loads(
-                files.get("correlated-observation.json", files["observation.json"])
-            )
-            directory = destination / str(run["id"])
-            directory.mkdir(mode=0o700)
-            for filename, contents in files.items():
-                (directory / filename).write_bytes(contents)
-            if receipt.get("scope") != "separate_portfolio_study290_observation":
-                missing.append(
-                    {
-                        "run_id": run["id"],
-                        "conclusion": run["conclusion"],
-                        "reason": "observation_not_admitted",
-                    }
-                )
-                continue
-            meta = {
-                key: run[key]
-                for key in ("id", "event", "head_branch", "head_sha", "run_attempt", "conclusion")
-            }
-            records.append({"run": meta, "receipt": receipt})
-        if len(runs) < 100:
-            return records, missing
+            run_id = run["id"]
+            created = datetime.fromisoformat(run["created_at"])
+            if (
+                type(run_id) is not int
+                or run_id <= 0
+                or run_id in seen
+                or created.utcoffset() != timedelta(0)
+                or (previous is not None and created > previous)
+            ):
+                raise Refusal("run_listing_order_or_identity_refused")
+            seen.add(run_id)
+            previous = created
+            if start <= created < end and run["event"] == event and run["head_branch"] == "main":
+                selected.append(run)
+        if len(runs) < 100 or (previous is not None and previous < start):
+            return selected
     raise Refusal("run_listing_bound_exceeded")
+
+
+def collect(
+    env: dict[str, str], destination: Path
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    start, end = window(env)
+    event = observation_event(env.get("STUDY_DELIVERY_MODE", ""))
+    fetch = partial(gh, retry_transient=True)
+    records, missing = [], []
+    for listed in list_study_runs(start, end, event, fetch):
+        run = first_attempt(listed, fetch)
+        name = f"private-read-study-{run['id']}-1"
+        artifacts = json.loads(
+            fetch("api", f"repos/{REPOSITORY}/actions/runs/{run['id']}/artifacts?per_page=100")
+        )["artifacts"]
+        match = [a for a in artifacts if a["name"] == name and not a["expired"]]
+        if len(match) != 1:
+            missing.append(
+                {
+                    "run_id": run["id"],
+                    "conclusion": run["conclusion"],
+                    "reason": "retained_artifact_missing",
+                }
+            )
+            continue
+        files = archive_files(
+            fetch("api", f"repos/{REPOSITORY}/actions/artifacts/{match[0]['id']}/zip")
+        )
+        receipt = json.loads(files.get("correlated-observation.json", files["observation.json"]))
+        directory = destination / str(run["id"])
+        directory.mkdir(mode=0o700)
+        for filename, contents in files.items():
+            (directory / filename).write_bytes(contents)
+        if receipt.get("scope") != "separate_portfolio_study290_observation":
+            missing.append(
+                {
+                    "run_id": run["id"],
+                    "conclusion": run["conclusion"],
+                    "reason": "observation_not_admitted",
+                }
+            )
+            continue
+        meta = {
+            key: run[key]
+            for key in ("id", "event", "head_branch", "head_sha", "run_attempt", "conclusion")
+        }
+        records.append({"run": meta, "receipt": receipt})
+    return records, missing
 
 
 def original_sqlite_reference(benchmark: dict[str, Any]) -> dict[str, Any]:
