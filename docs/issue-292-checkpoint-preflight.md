@@ -712,6 +712,28 @@ verified corporate actions when assessing this archive's adjustment basis.
 [DoltHub cross-check](../ops/issue292/dolt-split-crosscheck-20261202.json) ·
 [Copart quarterly filing](https://www.sec.gov/Archives/edgar/data/900075/000090007522000065/cprt-20221031.htm)
 
+### SEC filing index cross-check
+
+The SEC full-text index search covered all 500 issuer CIKs across the 503
+securities. It searched August 1 through December 28, 2022 for stock split,
+share split, or split-adjusted basis in six filing families and their indexed
+exhibits. The ten issuer batches returned 132 distinct documents from 115
+submissions. The audit hashed the index responses and every matched document
+and checked the surrounding text for the issuer, ratio, and effective date.
+[SEC full-text search](https://www.sec.gov/edgar/search/) ·
+[Audit receipt](../ops/issue292/sec-split-notice-index-20261202.json)
+
+Copart and Bio-Techne were the two confirmed splits within the lookback in
+the returned documents. Tesla's three-for-one split began trading on August
+25, before the August 30 lookback. Incyte's 10-Q describes a September split
+for Syros shares that Incyte held, so that action does not apply to Incyte
+shares. Other matches included prior-period disclosures and language about
+possible future events. The query depends on the filing families and phrases
+searched. A complete corporate-action inventory and the price and volume
+archive are still required for the replay.
+[Tesla split exhibit](https://www.sec.gov/Archives/edgar/data/1318605/000156459022028207/tsla-ex991_6.htm) ·
+[Incyte quarterly filing](https://www.sec.gov/Archives/edgar/data/879169/000087916922000010/incy-20220930.htm)
+
 ## Consolidated tape archive coverage, November 30, 2026
 
 The public CTA closing-summary index lists files for all **248 NYSE

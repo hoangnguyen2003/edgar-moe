@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "scope": "dated_sec_filing_index_corroboration_of_split_boundaries",
+  "reviewed_on": "2026-12-02",
+  "source_index": "https://www.sec.gov/edgar/search/",
+  "identity_result_sha256": "7692b4289ea13e15b738380e1bfb933a20d076cad2238ff6920258cb26efdd99",
+  "lookback_start": "2022-08-30",
+  "cutoff_utc": "2022-12-28T23:23:50Z",
+  "query": {
+    "phrases": [
+      "stock split",
+      "share split",
+      "split-adjusted basis"
+    ],
+    "operator": "OR",
+    "file_date_from": "2022-08-01",
+    "file_date_through": "2022-12-28",
+    "forms": [
+      "8-K",
+      "10-Q",
+      "10-K",
+      "6-K",
+      "20-F",
+      "40-F"
+    ],
+    "issuer_group_size": 50,
+    "cohort_securities": 503,
+    "cohort_issuers": 500,
+    "index_pages": [
+      {
+        "block": 0,
+        "matching_documents": 12,
+        "response_sha256": "e040bf20a9ea395b54fbbe516df5c497498dbb59f7a7f1346faf5743d5e5e89c"
+      },
+      {
+        "block": 1,
+        "matching_documents": 8,
+        "response_sha256": "914b445be528c3a09148f6c7c3305de01477d7f21b9c27435f3b952985e7d762"
+      },
+      {
+        "block": 2,
+        "matching_documents": 12,
+        "response_sha256": "5b931b3db170846e0689832876c0210a7233a61b8dd3a94998fffa017f9f97ba"
+      },
+      {
+        "block": 3,
+        "matching_documents": 18,
+        "response_sha256": "85da0597d13674c0d15a170dc05eb805ecfaa2a334ad908c3870995bff882504"
+      },
+      {
+        "block": 4,
+        "matching_documents": 16,
+        "response_sha256": "14318aeb8cf050d4ce362bd4e34b0ab4f53007c365ddb19da4282bd108de0ae1"
+      },
+      {
+        "block": 5,
+        "matching_documents": 9,
+        "response_sha256": "c7b983ccb02aea97a5965b89ca0b85f36f2cdfa3a3276d5fe8d87c228f7375ea"
+      },
+      {
+        "block": 6,
+        "matching_documents": 11,
+        "response_sha256": "a3ed1c777371ccb42723a7ad228e4f3da77e4725b0a651a4d10ddb88c3f16e87"
+      },
+      {
+        "block": 7,
+        "matching_documents": 20,
+        "response_sha256": "9e3345de6b8a19d220915053f38526286bd952f270584a9e0081e7273860359e"
+      },
+      {
+        "block": 8,
+        "matching_documents": 12,
+        "response_sha256": "1d3c9207308da65a2872948f532c4d3e4d74a1a6c6114977e71467b160df1f66"
+      },
+      {
+        "block": 9,
+        "matching_documents": 14,
+        "response_sha256": "5dc6bdfb6a330a56656737f6e8ce3862087e3b870e5dae830b5e640d3cc5c138"
+      }
+    ],
+    "previous_attempt_http_500": 1
+  },
+  "matched_documents": 132,
+  "distinct_accessions": 115,
+  "matched_cohort_issuers": 92,
+  "document_hash_manifest_sha256": "bb1e8592953705aa1857ccbb860f270bda839980afe271b808e80086857497d9",
+  "confirmed_in_window_splits": [
+    {
+      "symbol": "CPRT",
+      "first_adjusted_session": "2022-11-04",
+      "post_split_shares": 2,
+      "pre_split_shares": 1
+    },
+    {
+      "symbol": "TECH",
+      "first_adjusted_session": "2022-11-30",
+      "post_split_shares": 4,
+      "pre_split_shares": 1
+    }
+  ],
+  "complete_corporate_action_inventory_verified": false,
+  "pre_cutoff_market_bars_verified": false
+}
