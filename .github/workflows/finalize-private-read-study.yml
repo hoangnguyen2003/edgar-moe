@@ -2,6 +2,10 @@ name: Finalize bounded private read study
 
 on:
   workflow_dispatch:
+  workflow_run:
+    workflows: ["Bounded private hosted read study"]
+    types: [completed]
+    branches: [main]
   schedule:
     - cron: "27 * * * *"
 
@@ -15,13 +19,27 @@ concurrency:
 
 jobs:
   report:
-    if: ${{ github.ref == 'refs/heads/main' && vars.ISSUE290_STUDY_ENABLED == 'true' }}
+    if: >-
+      github.repository == 'hoangnguyen2003/edgar-moe' &&
+      github.ref == 'refs/heads/main' && vars.ISSUE290_STUDY_ENABLED == 'true' &&
+      (github.event_name != 'workflow_run' ||
+      (vars.ISSUE290_STUDY_DELIVERY_MODE == 'cloudflare' &&
+        github.event.repository.private == false &&
+        github.event.workflow_run.head_repository.full_name == github.repository &&
+        github.event.workflow_run.path == '.github/workflows/observe-private-read-study.yml' &&
+        github.event.workflow_run.event == 'workflow_dispatch' &&
+        github.event.workflow_run.run_attempt == 1 &&
+        github.event.workflow_run.conclusion == 'success'))
     runs-on: ubuntu-24.04
-    # Collecting a full week takes more than 336 Actions reads. Allow time
-    # for transient retries and upload after the receipts are validated.
-    timeout-minutes: 20
+    timeout-minutes: ${{ github.event_name == 'workflow_run' && 70 || 20 }}
     environment:
       name: hosted-read-study
+    env:
+      STUDY_STARTS_AT: ${{ vars.STUDY_STARTS_AT }}
+      STUDY_EXPIRES_AT: ${{ vars.STUDY_EXPIRES_AT }}
+      STUDY_POLICY_SHA256: ${{ vars.STUDY_POLICY_SHA256 }}
+      STUDY_DEPLOYMENT_HOST_SHA256: ${{ vars.STUDY_DEPLOYMENT_HOST_SHA256 }}
+      STUDY_DELIVERY_MODE: ${{ vars.ISSUE290_STUDY_DELIVERY_MODE }}
     outputs:
       finished: ${{ steps.report.outputs.finished }}
       starts_at: ${{ steps.report.outputs.starts_at }}
@@ -32,15 +50,19 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Finalize only after the absolute window and in-flight job grace
-        id: report
+      - name: Verify the final signed observation and wait for expiry
+        if: ${{ github.event_name == 'workflow_run' }}
+        id: wait
+        timeout-minutes: 49
         env:
           GH_TOKEN: ${{ github.token }}
-          STUDY_STARTS_AT: ${{ vars.STUDY_STARTS_AT }}
-          STUDY_EXPIRES_AT: ${{ vars.STUDY_EXPIRES_AT }}
-          STUDY_POLICY_SHA256: ${{ vars.STUDY_POLICY_SHA256 }}
-          STUDY_DEPLOYMENT_HOST_SHA256: ${{ vars.STUDY_DEPLOYMENT_HOST_SHA256 }}
-          STUDY_DELIVERY_MODE: ${{ vars.ISSUE290_STUDY_DELIVERY_MODE }}
+        run: python3 -m scripts.finalize_private_read_study --wait-for-final-observation >> "$GITHUB_OUTPUT"
+      - name: Finalize only after the absolute window and in-flight job grace
+        if: ${{ github.event_name != 'workflow_run' || steps.wait.outputs.ready == 'true' }}
+        id: report
+        timeout-minutes: 20
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: python3 -m scripts.finalize_private_read_study --output-dir reports/private-read-study-final
       - name: Validate and hash the final evidence packet
         if: ${{ steps.report.outputs.finished == 'true' }}

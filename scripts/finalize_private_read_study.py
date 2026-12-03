@@ -23,15 +23,20 @@ from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from functools import partial
 from pathlib import Path
+from time import sleep
 from typing import Any
 
 if __name__ == "__main__" and not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from scripts.admit_study_observation import (  # noqa: E402
+    HOUR,
+    SLOT_MINUTE,
     AdmissionError,
     active_slot,
     observation_event,
+    observation_message,
+    read_claim,
 )
 from scripts.observe_external_study_delivery import FORMAT  # noqa: E402
 
@@ -53,6 +58,7 @@ FILES = {
     "SHA256SUMS",
 }
 _TRANSIENT_GH_ERROR = re.compile(rb"gh: (?:HTTP 50[0234]|[^\r\n]* \(HTTP 50[0234]\))")
+CLOSEOUT_GRACE = timedelta(minutes=5)
 
 
 class Refusal(ValueError):
@@ -81,6 +87,37 @@ def window(env: dict[str, str]) -> tuple[datetime, datetime]:
         return start, end
     except Exception:
         raise Refusal("finalization_configuration_refused") from None
+
+
+def final_observation_claimed(
+    env: dict[str, str], start: datetime, end: datetime, now: datetime
+) -> bool:
+    run = json.loads(Path(env["GITHUB_EVENT_PATH"]).read_bytes())["workflow_run"]
+    created = datetime.fromisoformat(run["created_at"])
+    last_slot = end - HOUR + timedelta(minutes=SLOT_MINUTE)
+    if (
+        env.get("GITHUB_EVENT_NAME") != "workflow_run"
+        or env.get("STUDY_DELIVERY_MODE") != "cloudflare"
+        or run["event"] != "workflow_dispatch"
+        or run["head_branch"] != "main"
+        or run["path"] != f".github/workflows/{WORKFLOW}"
+        or run["head_repository"]["full_name"] != REPOSITORY
+        or run["conclusion"] != "success"
+        or type(run["run_attempt"]) is not int
+        or run["run_attempt"] != 1
+        or type(run["id"]) is not int
+        or run["id"] <= 0
+        or created.utcoffset() != timedelta(0)
+        or not last_slot <= created < end
+        or created > now
+    ):
+        return False
+    stamp = last_slot.strftime(FORMAT)
+    message = observation_message(
+        start, end, env["STUDY_POLICY_SHA256"], env["STUDY_DEPLOYMENT_HOST_SHA256"], stamp
+    )
+    claim = json.loads(read_claim(env, hashlib.sha256(message).hexdigest()))
+    return isinstance(claim, dict) and claim == {"run_id": run["id"], "scheduled_at": stamp}
 
 
 def gh(*args: str, retry_transient: bool = False) -> bytes:
@@ -674,13 +711,22 @@ def original_sqlite_reference(benchmark: dict[str, Any]) -> dict[str, Any]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output-dir", required=True, type=Path)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--output-dir", type=Path)
+    mode.add_argument("--wait-for-final-observation", action="store_true")
     args = parser.parse_args()
     env = dict(os.environ)
     try:
         start, end = window(env)
         now = datetime.now(UTC)
-        if now < end + timedelta(minutes=5):
+        if args.wait_for_final_observation:
+            if final_observation_claimed(env, start, end, now):
+                remaining = (end + CLOSEOUT_GRACE - datetime.now(UTC)).total_seconds()
+                if remaining > 0:
+                    sleep(remaining)
+                print("ready=true")
+            return 0
+        if now < end + CLOSEOUT_GRACE:
             print(json.dumps({"status": "collecting", "application_requests": 0}))
             return 0
         os.umask(0o077)

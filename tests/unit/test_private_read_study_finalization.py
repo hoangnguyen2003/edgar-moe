@@ -429,19 +429,106 @@ def test_before_expiry_finalizer_performs_no_actions_query_or_download(tmp_path,
     assert not (tmp_path / "not-created").exists()
 
 
+@pytest.mark.parametrize(
+    ("hours_before_expiry", "claim_run_id", "admitted"),
+    [(2, 760, False), (1, 760, True), (1, 761, False)],
+)
+def test_signed_closeout_wait_admits_only_the_final_slot_owner(
+    tmp_path, monkeypatch, capsys, hours_before_expiry, claim_run_id, admitted
+):
+    start = START.replace(minute=0)
+    end = start + timedelta(days=7)
+    last_slot = end - timedelta(hours=1) + timedelta(minutes=17)
+    created = end - timedelta(hours=hours_before_expiry) + timedelta(minutes=17, seconds=17)
+    now = last_slot + timedelta(minutes=1)
+    event_path = tmp_path / "event.json"
+    event_path.write_text(
+        json.dumps(
+            {
+                "workflow_run": {
+                    "id": 760,
+                    "created_at": created.isoformat(),
+                    "conclusion": "success",
+                    "run_attempt": 1,
+                    "path": ".github/workflows/observe-private-read-study.yml",
+                    "head_branch": "main",
+                    "head_repository": {"full_name": final.REPOSITORY},
+                    "event": "workflow_dispatch",
+                }
+            }
+        )
+    )
+    for key, value in (
+        environment()
+        | {
+            "GITHUB_EVENT_NAME": "workflow_run",
+            "GITHUB_EVENT_PATH": str(event_path),
+            "STUDY_STARTS_AT": start.isoformat(),
+            "STUDY_EXPIRES_AT": end.isoformat(),
+            "STUDY_DELIVERY_MODE": "cloudflare",
+        }
+    ).items():
+        monkeypatch.setenv(key, value)
+
+    class FrozenDatetime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return now
+
+    claims, waits = [], []
+    stamp = last_slot.strftime(final.FORMAT)
+
+    def read_claim(env, digest):
+        claims.append(digest)
+        return json.dumps({"run_id": claim_run_id, "scheduled_at": stamp}).encode()
+
+    monkeypatch.setattr(final, "datetime", FrozenDatetime)
+    monkeypatch.setattr(final, "read_claim", read_claim)
+    monkeypatch.setattr(final, "sleep", waits.append)
+    monkeypatch.setattr(final, "collect", lambda *_: pytest.fail("Wait mode cannot collect"))
+    monkeypatch.setattr(sys, "argv", ["finalizer", "--wait-for-final-observation"])
+    assert final.main() == 0
+    assert capsys.readouterr().out == ("ready=true\n" if admitted else "")
+    assert waits == ([(end + timedelta(minutes=5) - now).total_seconds()] if admitted else [])
+    if hours_before_expiry == 1:
+        message = "\n".join(
+            (
+                "edgar-moe/private-study-observation/v1",
+                start.strftime(final.FORMAT),
+                end.strftime(final.FORMAT),
+                "a" * 64,
+                "b" * 64,
+                stamp,
+            )
+        )
+        assert claims == [hashlib.sha256(message.encode()).hexdigest()]
+    else:
+        assert not claims
+
+
 def test_finalizer_receives_no_provider_secret_and_stops_only_the_study_workflows():
     doc = yaml.safe_load(Path(".github/workflows/finalize-private-read-study.yml").read_text())
     assert doc["permissions"] == {"contents": "read", "actions": "read"}
     report = doc["jobs"]["report"]
     step = next(s for s in report["steps"] if s.get("id") == "report")
-    assert set(step["env"]) == {
-        "GH_TOKEN",
+    assert step["env"] == {"GH_TOKEN": "${{ github.token }}"}
+    assert set(report["env"]) == {
         "STUDY_STARTS_AT",
         "STUDY_EXPIRES_AT",
         "STUDY_POLICY_SHA256",
         "STUDY_DEPLOYMENT_HOST_SHA256",
         "STUDY_DELIVERY_MODE",
     }
+    assert doc[True]["workflow_run"] == {
+        "workflows": ["Bounded private hosted read study"],
+        "types": ["completed"],
+        "branches": ["main"],
+    }
+    wait = next(s for s in report["steps"] if s.get("id") == "wait")
+    assert wait["env"] == {"GH_TOKEN": "${{ github.token }}"}
+    assert "github.event_name == 'workflow_run'" in wait["if"]
+    assert "steps.wait.outputs.ready == 'true'" in step["if"]
+    assert "github.event.workflow_run.run_attempt == 1" in report["if"]
     assert "secrets." not in json.dumps(report)
     stop = doc["jobs"]["stop-finished-study"]
     assert stop["permissions"] == {"actions": "write"}

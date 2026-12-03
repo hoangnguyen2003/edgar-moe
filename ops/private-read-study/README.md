@@ -517,6 +517,13 @@ modules with Cron absent and checks the active window and target commitments
 before enabling the hourly trigger. The finalizer removes that Cron after
 retaining the seven-day report and verifying the same expired bindings.
 
+Completion of the last signed observation triggers the existing finalizer.
+The report job checks that the workflow run owns the final slot's claim for
+the configured window, policy and target. It waits through expiration and the
+in-flight grace before reading artifacts. Earlier observations exit before
+reading the claim store. The scheduled and manual finalization paths remain
+available if the final observation fails or its completion event is late.
+
 `VERIFY_ACTIVE` reads the active Worker version with the existing scoped
 token and reports whether it exposes a scheduled handler and the expected
 bindings. It prints booleans only for the bindings and makes no deployment
