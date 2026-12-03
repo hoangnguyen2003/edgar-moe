@@ -23,6 +23,7 @@ REPOSITORY = "hoangnguyen2003/edgar-moe"
 CLAIM_BRANCH = "ops/study-observation-claims"
 CLAIM_REF = f"refs/heads/{CLAIM_BRANCH}"
 HOUR = timedelta(hours=1)
+SLOT_MINUTE = 17
 
 
 class AdmissionError(ValueError):
@@ -50,7 +51,7 @@ def active_slot(start: datetime, end: datetime, stamp: str, now: datetime) -> da
         or start != start.replace(minute=0, second=0, microsecond=0)
         or end - start != 168 * HOUR
         or scheduled.strftime(FORMAT) != stamp
-        or scheduled.minute != 17
+        or scheduled.minute != SLOT_MINUTE
         or scheduled.second != 0
         or not start <= scheduled < end
         or not scheduled <= now < hour + HOUR
@@ -73,6 +74,13 @@ def dispatch_run_id(env: dict[str, str]) -> int:
     return int(run_id)
 
 
+def observation_message(
+    start: datetime, end: datetime, policy: str, target: str, stamp: str
+) -> bytes:
+    start_text, end_text = (bound.strftime(FORMAT) for bound in (start, end))
+    return "\n".join((DOMAIN, start_text, end_text, policy, target, stamp)).encode()
+
+
 def admit(env: dict[str, str], start: datetime, end: datetime, now: datetime) -> str | None:
     """Return the admitted timestamp, or None when a previous run owns the slot."""
     run_id = dispatch_run_id(env)
@@ -90,8 +98,7 @@ def admit(env: dict[str, str], start: datetime, end: datetime, now: datetime) ->
     ):
         raise AdmissionError("study_dispatch_configuration_refused")
     active_slot(start, end, stamp, now)
-    start_text, end_text = (bound.strftime(FORMAT) for bound in (start, end))
-    message = "\n".join((DOMAIN, start_text, end_text, policy, target, stamp)).encode()
+    message = observation_message(start, end, policy, target, stamp)
     expected = hmac.new(secret.encode(), message, hashlib.sha256).hexdigest()
     if not hmac.compare_digest(signature, expected):
         raise AdmissionError("study_dispatch_signature_refused")
