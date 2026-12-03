@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "scope": "historical_stock_snapshot_publication_metadata",
+  "reviewed_on": "2026-12-02",
+  "cutoff_utc": "2022-12-28T23:23:50Z",
+  "identity_result_sha256": "7692b4289ea13e15b738380e1bfb933a20d076cad2238ff6920258cb26efdd99",
+  "candidate_symbols": 503,
+  "kaggle": {
+    "dataset_id": 1807380,
+    "dataset": "andrewmvd/sp-500-stocks",
+    "current_listing_license": "CC0: Public Domain",
+    "current_listing_metadata_sha256": "13ccf5c196a3148abbbf1188e1cae6ff7c6655e45ba2af083f2fc4f8475a487a",
+    "adjacent_versions": [
+      {
+        "version": 311,
+        "stock_csv_created_at_utc": "2022-12-27T01:52:49.004Z",
+        "stock_csv_bytes": 177415945,
+        "file_metadata_sha256": "fc239f4ecd2f329d6c14a6d977cc5b3b9232c6f28f8257b5ac0f4f8f6ce22155",
+        "described_column_count": 0
+      },
+      {
+        "version": 312,
+        "stock_csv_created_at_utc": "2022-12-28T00:57:45.863Z",
+        "stock_csv_bytes": 177767769,
+        "file_metadata_sha256": "68adcdfe1319ff073c2f7b615244b5cb87d0c827f09819465ec940fa1482811a",
+        "described_column_count": 0
+      },
+      {
+        "version": 313,
+        "stock_csv_created_at_utc": "2022-12-29T01:29:32.936Z",
+        "stock_csv_bytes": 177527666,
+        "file_metadata_sha256": "dc61eb2645e544019cf55a75a53eaca0c35ea734b23fcab03ec4142b0042f568",
+        "described_column_count": 0
+      }
+    ],
+    "whole_archive_head_status_pinned": 404,
+    "whole_archive_head_status_current": 404,
+    "whole_archive_get_status_pinned": 302,
+    "whole_archive_get_status_current": 302,
+    "download_redirects_followed": 0,
+    "exact_version_file_contents_verified": false,
+    "upstream_rights_verified": false
+  },
+  "stonks": {
+    "repository": "Stonks/tickers",
+    "commit": "486d75f9428604ba27f194a722180a790ba8a948",
+    "tree": "18ae56938a0121c11006e0d88da2e2e51c7fa475",
+    "public_push": {
+      "event_id": "26114218047",
+      "observed_at_utc": "2022-12-28T02:27:59Z",
+      "event_sha256": "50d588b6968f557cea55a8d7541ba48bae2343db98d6320bd067eaf0de2172f8",
+      "hour_sha256": "d56b49e6ca375ae09fa72be609d4d3b4eccb122783870b3fadb11f92b5a1d0c2",
+      "archive_url": "https://data.gharchive.org/2022-12-28-2.json.gz"
+    },
+    "tree_metadata_sha256": "69ede870d27f06e73935e9fea77932aeb7c4855a9b5eee5a1cb7e2a280841efa",
+    "collector_sha256": "05236506d9e9ac2903b5a75157f6b33707141ee4db9f654c9cbc62b58e8a4223",
+    "csv_files_by_directory": {
+      "nasdaq": 6245,
+      "nyse": 3077
+    },
+    "literal_cohort_symbol_filename_matches": 500,
+    "cohort_symbols_with_multiple_filename_matches": 2,
+    "csv_columns": [
+      "DATE",
+      "OPEN",
+      "HIGH",
+      "LOW",
+      "CLOSE"
+    ],
+    "dataset_license_found_in_pinned_tree": false,
+    "underlying_source_verified": false
+  },
+  "market_data_rows_read": 0,
+  "historical_market_replay_completed": false
+}

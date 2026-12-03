@@ -734,6 +734,38 @@ archive are still required for the replay.
 [Tesla split exhibit](https://www.sec.gov/Archives/edgar/data/1318605/000156459022028207/tsla-ex991_6.htm) ·
 [Incyte quarterly filing](https://www.sec.gov/Archives/edgar/data/879169/000087916922000010/incy-20220930.htm)
 
+## Dated price archive metadata, December 2, 2026
+
+Kaggle's file-listing API identifies `sp500_stocks.csv` in
+`andrewmvd/sp-500-stocks` version **312** with a December 28, 2022 creation time
+of **00:57:45.863 UTC** and a size of **177,767,769 bytes**. The adjacent
+version 311 file was created on December 27. Version 313's file was created
+on December 29, after the cutoff. The timestamps describe the listed files.
+The download route returned HTTP 302 for both the pinned and current versions
+on GET. The redirects were left unfollowed. The exact version 312 bytes, file
+hash, and columns remain unverified.
+[Kaggle version 312](https://www.kaggle.com/datasets/andrewmvd/sp-500-stocks/versions/312) ·
+[Versioned file-listing documentation](https://github.com/Kaggle/kaggle-cli/blob/main/docs/datasets.md)
+
+The dataset's author describes using yfinance, and Kaggle's current listing
+displays CC0. The upstream data sources, permissions for this replay, share
+basis, and coverage by security and session require verification for version
+312. Qualification also requires the exact file bytes, release evidence, and
+dated share-class joins. [Author's source description](https://www.reddit.com/r/datasets/comments/rkgnl4/selfpromotion_sp_500_stock_and_company_data_daily/) ·
+[Yahoo Finance data providers and terms](https://help.yahoo.com/kb/SLN2310.html)
+
+GitHub Archive independently records a public push of Stonks revision
+`486d75f9428604ba27f194a722180a790ba8a948` on December 28, 2022 at
+**02:27:59 UTC**. Its tree has 500 literal filename matches among the 503
+cohort symbols. Two cohort symbols have more than one match. The pinned
+collector writes date and open, high, low and close fields and leaves out
+volume, so the archive cannot supply the liquidity screen. The upstream URL
+was supplied at runtime and the tree lists no dataset license. The audit
+inspected only file and source metadata for both candidates.
+[Pinned collector](https://github.com/Stonks/tickers/blob/486d75f9428604ba27f194a722180a790ba8a948/index.js) ·
+[GitHub Archive hour](https://data.gharchive.org/2022-12-28-2.json.gz) ·
+[Aggregate receipt](../ops/issue292/historical-price-snapshot-metadata-20261202.json)
+
 ## Consolidated tape archive coverage, November 30, 2026
 
 The public CTA closing-summary index lists files for all **248 NYSE
