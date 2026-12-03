@@ -25,6 +25,7 @@ from edgar_moe.api.research_evidence import (
     PublicCatalog,
     load_public_catalog,
 )
+from edgar_moe.api.research_evidence_contract import V2_PRETEST_INTERPRETATION
 
 _APPROVAL = re.compile(r"^[A-Za-z0-9._/#-]{8,80}$")
 _SHA256 = re.compile(r"^[a-f0-9]{64}$")
@@ -153,13 +154,7 @@ def reviewed_aggregate(report: dict[str, Any], approval_reference: str) -> dict[
             else None
         ),
         "approval_reference": approval_reference,
-        "interpretation": (
-            "Five-comparator simultaneous 95% development-fold intervals are conditional "
-            "on model selection, and the "
-            "frozen v1 outcome was known before v2 was designed. Historical "
-            "candidate-universe membership is not verified. "
-            "No independent v2 ranking-skill or tradable-alpha claim is supported."
-        ),
+        "interpretation": V2_PRETEST_INTERPRETATION,
     }
     V2ReviewedEvidence.model_validate(public)
     return public

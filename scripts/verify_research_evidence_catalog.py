@@ -9,9 +9,15 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import sys
 from datetime import date
 from pathlib import Path
 from typing import Any
+
+if __name__ == "__main__" and not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+from edgar_moe.api.research_evidence_contract import V2_PRETEST_INTERPRETATION  # noqa: E402
 
 CATALOG = Path("src/edgar_moe/api/research_evidence_catalog.json")
 LOCK = Path("src/edgar_moe/api/research_evidence_catalog.sha256")
@@ -149,6 +155,8 @@ def verify(
         )
         if v2["candidate_universe_status"] != "historical_membership_unverified":
             raise ValueError("reviewed v2 candidate-universe status is invalid")
+        if v2["interpretation"] != V2_PRETEST_INTERPRETATION:
+            raise ValueError("reviewed v2 interpretation is invalid")
         if (
             v2["uncertainty_method"] != "paired_calendar_month_moving_block_within_fold"
             or v2["simultaneous_method"]

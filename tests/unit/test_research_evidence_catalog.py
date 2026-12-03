@@ -233,6 +233,37 @@ def test_reviewed_simultaneous_method_fails_closed(tmp_path: Path, mutation: str
         verify(catalog, lock)
 
 
+def test_relocked_reviewed_catalog_cannot_claim_point_in_time_membership(tmp_path: Path) -> None:
+    catalog = tmp_path / "catalog.json"
+    lock = tmp_path / "catalog.sha256"
+    report_path = tmp_path / "private-review.json"
+    rights_path = tmp_path / "rights-review.json"
+    catalog.write_bytes(CATALOG_PATH.read_bytes())
+    lock.write_bytes(LOCK_PATH.read_bytes())
+    report = _private_report()
+    _write_private(report_path, report)
+    _write_rights_review(rights_path, report)
+    stage_reviewed_catalog(
+        report_path,
+        "review/issue-292",
+        rights_review_path=rights_path,
+        catalog_path=catalog,
+        lock_path=lock,
+    )
+    payload = orjson.loads(catalog.read_bytes())
+    v2 = payload["duration_aware_v2"]
+    assert v2["candidate_universe_status"] == "historical_membership_unverified"
+    v2["interpretation"] += " All candidates were verified point in time."
+    raw = orjson.dumps(payload)
+    catalog.write_bytes(raw)
+    lock.write_text(hashlib.sha256(raw).hexdigest() + "\n", encoding="ascii")
+
+    with pytest.raises(CatalogIntegrityError, match="schema is invalid"):
+        load_public_catalog(catalog, lock)
+    with pytest.raises(ValueError, match="reviewed v2 interpretation is invalid"):
+        verify(catalog, lock)
+
+
 def test_reviewed_publication_preserves_cost_definition_and_complete_roster(
     tmp_path: Path,
 ) -> None:
