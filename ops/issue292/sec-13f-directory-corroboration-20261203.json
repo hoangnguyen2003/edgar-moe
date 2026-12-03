@@ -1,0 +1,41 @@
+{
+  "cohort_identity_sha256": "7692b4289ea13e15b738380e1bfb933a20d076cad2238ff6920258cb26efdd99",
+  "coverage_by_13f_status": {
+    "added": 1,
+    "retained": 502
+  },
+  "cutoff_utc": "2022-12-28T23:23:50+00:00",
+  "does_not_establish_listing_intervals": true,
+  "fixed_cohort_securities": 503,
+  "fourth_quarter_referential_date": "2022-12-15",
+  "fourth_quarter_report_run_date": "2023-01-06",
+  "independent_original_publication_verified": false,
+  "market_price_volume_rows": 0,
+  "nasdaq_snapshot_discovery": {
+    "archive_availability_metadata_sha256": "342c65af7290f49819fa6eef9cdf736fe8ddd446b3fc9666cf37aa6792007f8e",
+    "before_cutoff_nasdaqlisted_archive_capture_utc": "2022-10-07T15:15:26Z",
+    "before_cutoff_nasdaqlisted_archive_replay_http_status": 429,
+    "earlier_archive_metadata_sha256": "a9f725fe0fd48bee00c0c747341da0fdafe68d4a49a73d258496e64f0e8c5218",
+    "near_cutoff_archive_captures_utc": {
+      "nasdaqlisted.txt": "2022-12-30T18:13:01Z",
+      "nasdaqtraded.txt": "2022-12-30T18:13:02Z",
+      "otherlisted.txt": "2022-12-30T18:13:01Z"
+    }
+  },
+  "report_capture_metadata_sha256": "5eccc98848957f2d24e7ee5f846b85adacc757da740247074915be031351173c",
+  "report_download_url": "https://www.sec.gov/files/investment/13flist2022q3.pdf",
+  "report_http_last_modified": "Wed, 05 Oct 2022 19:39:44 GMT",
+  "report_pages": 720,
+  "report_printed_run_date": "2022-10-05",
+  "report_reference_as_of": "2022-09-15",
+  "report_sha256": "43f574525527f90481abc8572d315a45610415ebd725e2303f2374a7a67bb1f1",
+  "schema_version": 1,
+  "security_identifiers_published": false,
+  "text_cross_check": {
+    "cohort_statuses_match_pdf": true,
+    "rows": 12328,
+    "sha256": "44e044c48e19de8bede5eb2c089dbe4f5965e5f9c860654ae1c2826116eafa79",
+    "url": "https://www.sec.gov/files/investment/13flist2022q3.txt"
+  },
+  "verified_on_utc": "2026-12-03"
+}

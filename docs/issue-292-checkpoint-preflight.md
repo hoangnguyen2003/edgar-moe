@@ -454,6 +454,34 @@ The new matches corroborate discrete identities on settlement dates. The
 verified listing intervals and as-of daily close and traded-volume series
 needed for the historical replay remain outstanding.
 
+### Dated SEC security reference cross-check, December 3, 2026
+
+All **503 of 503** fixed-cohort security identifiers appear exactly once in
+the matched rows of the SEC's third-quarter 2022 Section 13(f) list. The
+PDF and the separately parsed text edition both identify one addition and
+502 unmarked entries. The report describes
+its reference date as September 15. The PDF prints an October 5 run date,
+and the SEC response reports an October 5 last-modified time.
+The fourth-quarter PDF describes a December 15 reference date and prints a
+January 6, 2023 run date, after the research cutoff.
+[SEC official list archive](https://www.sec.gov/rules-regulations/staff-guidance/official-list-section-13f-securities) ·
+[Third-quarter PDF](https://www.sec.gov/files/investment/13flist2022q3.pdf) ·
+[Fourth-quarter printed run date](https://www.sec.gov/files/investment/13flist2022q4.pdf#page=167) ·
+[Aggregate receipt](../ops/issue292/sec-13f-directory-corroboration-20261203.json)
+
+The SEC list corroborates reportable-security identities at a reference date.
+It supplies neither primary-exchange intervals nor daily closes and volumes.
+Independent evidence of the PDF's original release time remains unavailable.
+The comparison retained source files privately and publishes only counts and hashes.
+
+Internet Archive metadata identifies an October 7 Nasdaq-listed symbol
+directory capture. Replay returned HTTP 429. The nearest reported Nasdaq-listed,
+other-listed and Nasdaq-traded captures to the research cutoff are on December
+30. The exchange identifiers and venue continuity still need a verified
+pre-cutoff archive join.
+[Nasdaq directory definitions](https://www.nasdaqtrader.com/Trader.aspx?id=symboldirdefs) ·
+[October capture metadata](https://archive.org/wayback/available?url=www.nasdaqtrader.com%2Fdynamic%2FSymDir%2Fnasdaqlisted.txt&timestamp=20220901120000)
+
 ## DoltHub archive chronology follow-up, November 27, 2026
 
 Dolt's February 28, 2022 release notes show a clone command and an OHLCV
