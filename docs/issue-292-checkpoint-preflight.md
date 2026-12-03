@@ -766,6 +766,24 @@ inspected only file and source metadata for both candidates.
 [GitHub Archive hour](https://data.gharchive.org/2022-12-28-2.json.gz) ·
 [Aggregate receipt](../ops/issue292/historical-price-snapshot-metadata-20261202.json)
 
+### Kaggle archive object verification, December 3, 2026
+
+The version 312 download now resolves to a **40,518,759-byte** Google Cloud
+Storage ZIP with generation `1672189089428295` and a last-modified time of
+**December 28, 2022 at 00:58:09 UTC**. Two bounded ranges returned the ZIP
+end record and central directory. The ZIP64 directory sizes for all three CSV
+members match the Kaggle file-listing sizes. The receipt hashes the directory
+and end record and records the member checksums. No CSV contents were requested.
+[Kaggle version 312](https://www.kaggle.com/datasets/andrewmvd/sp-500-stocks/versions/312) ·
+[Google Cloud Storage object metadata](https://cloud.google.com/storage/docs/metadata) ·
+[Archive verification receipt](../ops/issue292/kaggle-archive-object-metadata-20261203.json)
+
+The object timestamp precedes the December 28 regular-session open by more
+than 13 hours. This snapshot cannot supply that day's observed close and
+volume. Version 313's catalog timestamp falls after the research cutoff.
+The original public release, complete CSV contents, source-use permission
+and comparability with IEX remain unverified.
+
 ## Consolidated tape archive coverage, November 30, 2026
 
 The public CTA closing-summary index lists files for all **248 NYSE

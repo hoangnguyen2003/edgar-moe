@@ -1,0 +1,48 @@
+{
+  "archive_file_sizes_match_catalog": true,
+  "archive_metadata_range_status": 206,
+  "catalog_file_sizes": {
+    "sp500_companies.csv": 801207,
+    "sp500_index.csv": 47637,
+    "sp500_stocks.csv": 177767769
+  },
+  "central_directory_sha256": "156daf250c8d2f1996f543f1ef7edc33468e39d2356b97fea2f7c539080d667c",
+  "compressed_archive_bytes": 40518759,
+  "cutoff_utc": "2022-12-28T23:23:50Z",
+  "dataset": "andrewmvd/sp-500-stocks",
+  "eligible_for_liquidity_screen": false,
+  "end_record_sha256": "e7bc21b3ff893807f48ace8c8600add295b19381d38cf7508df2b28994a562e9",
+  "inventory": [
+    {
+      "bytes": 801207,
+      "compressed_bytes": 254863,
+      "crc32": "5310684f",
+      "name": "sp500_companies.csv"
+    },
+    {
+      "bytes": 47637,
+      "compressed_bytes": 15001,
+      "crc32": "4d6c7ac5",
+      "name": "sp500_index.csv"
+    },
+    {
+      "bytes": 177767769,
+      "compressed_bytes": 40248425,
+      "crc32": "930af466",
+      "name": "sp500_stocks.csv"
+    }
+  ],
+  "kaggle_download_status": 302,
+  "kaggle_file_listing_sha256": "68adcdfe1319ff073c2f7b615244b5cb87d0c827f09819465ec940fa1482811a",
+  "last_cutoff_session_open_utc": "2022-12-28T14:30:00Z",
+  "market_rows_read": 0,
+  "object_etag_sha256": "a1573079162a00962d20cca7a00e47407716cecd76dc65ab9e00f4384d8ee0cb",
+  "object_generation": "1672189089428295",
+  "object_host": "storage.googleapis.com",
+  "object_last_modified_utc": "2022-12-28T00:58:09Z",
+  "original_public_release_verified": false,
+  "schema_version": 1,
+  "source_use_and_feed_compatibility_verified": false,
+  "verified_on_utc": "2026-12-03",
+  "version": 312
+}
