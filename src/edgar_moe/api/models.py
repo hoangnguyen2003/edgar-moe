@@ -3,7 +3,9 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from edgar_moe.api.research_evidence_contract import V2_PRETEST_INTERPRETATION
 
 
 class SnapshotMetadata(BaseModel):
@@ -133,6 +135,13 @@ class V2ReviewedEvidence(BaseModel):
     cost_definition: str | None
     approval_reference: str
     interpretation: str
+
+    @field_validator("interpretation")
+    @classmethod
+    def validate_interpretation(cls, value: str) -> str:
+        if value != V2_PRETEST_INTERPRETATION:
+            raise ValueError("reviewed v2 interpretation is invalid")
+        return value
 
 
 class ResearchEvidenceResponse(BaseModel):
