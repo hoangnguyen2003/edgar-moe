@@ -1,0 +1,83 @@
+{
+  "assessment": "market_archive_release_and_field_applicability",
+  "fixed_cohort_securities": 503,
+  "historicaldata_net_stock_evaluation_sample": {
+    "archive_bytes": 8307171,
+    "archive_sha256": "3640e34b8de32d86a3e1fd83e68e99013e5c130f72ed3a93287a2b651b24f843",
+    "bundled_license_last_updated": "2026-09-06",
+    "bundled_license_sha256": "0dfa7d5816499a02271124b1c7cbc8d5ff6d30be09048cdbf9ea8a71092df264",
+    "daily_files_missing_identifier_tape_and_availability": 4,
+    "daily_series": 4,
+    "fixed_cohort_ticker_matches": 2,
+    "latest_daily_session": "2022-12-30",
+    "manifest_sha256": "88cf3d4c9fdcca891761d21c8bf93aaf39d73d90a274a8b26a1ee23ea7b194f8",
+    "matched_daily_rows_in_lookback": 168,
+    "matched_rows_with_different_raw_and_adjusted_closes": 84,
+    "response_headers_sha256": "d75683738bc02ea23cc62cb75d0646e10b7e5be6e193c01d135f85761da09b38",
+    "sample_terms": "https://historicaldata.net/terms.html",
+    "source": "https://historicaldata.net/samples.html",
+    "validated_data_files": 8,
+    "zip_member_local_timestamp": "2022-12-31T00:00:00"
+  },
+  "lookback_first_session": "2022-08-30",
+  "provider_rows_published": false,
+  "schema_version": 1,
+  "screen_date": "2022-12-28",
+  "sec_midas": {
+    "catalog": "https://www.sec.gov/data-research/sec-markets-data/marketstructuredata-security",
+    "q3_security": {
+      "archive_bytes": 22169239,
+      "archive_sha256": "93027b0a200fc7fb9beaeeaf1646431bf865beabf7815474bde9a01203210caa",
+      "cohort_tickers_in_every_overlapping_session": 447,
+      "fields": [
+        "Date",
+        "Security",
+        "Ticker",
+        "McapRank",
+        "TurnRank",
+        "VolatilityRank",
+        "PriceRank",
+        "LitVol('000)",
+        "OrderVol('000)",
+        "Hidden",
+        "TradesForHidden",
+        "HiddenVol('000)",
+        "TradeVolForHidden('000)",
+        "Cancels",
+        "LitTrades",
+        "OddLots",
+        "TradesForOddLots",
+        "OddLotVol('000)",
+        "TradeVolForOddLots('000)"
+      ],
+      "first_session": "2022-07-01",
+      "http_last_modified": "Fri, 21 Oct 2022 15:21:13 GMT",
+      "last_session": "2022-09-30",
+      "matched_ticker_session_pairs": 10281,
+      "response_headers_sha256": "b04413b9617039b48eee7f058a06a5562e89d41a45462f810db4cad9a0f47699",
+      "sessions": 64,
+      "sessions_inside_lookback": 23,
+      "venue_directory_exceptions_corroborated_by_ticker": 3,
+      "zip_member_local_timestamp": "2022-10-21T08:13:06"
+    },
+    "q4_security": {
+      "archive_tail_sha256": "22bfd7d21ece291c70fab24d16baff909fea4d5224a8e8ce8c93828acc3f1cd6",
+      "http_last_modified": "Thu, 01 Jan 1970 00:00:00 GMT",
+      "market_rows_read": 0,
+      "response_headers_sha256": "a748d7da09a06383458c1fc0fabb6770a4f2cb15fb0e31cf5a54a4459ce61244",
+      "response_range": "bytes 21838361-21903896/21903897",
+      "zip_member_local_timestamp": "2023-01-24T08:26:20"
+    },
+    "security_and_exchange_http_last_modified": {
+      "q3": "Fri, 21 Oct 2022 15:27:34 GMT",
+      "q4": "Thu, 26 Jan 2023 15:36:42 GMT"
+    },
+    "security_and_exchange_response_headers_sha256": {
+      "q3": "77846e7852ed5e2d2ac340a2443fa6374ad40a4e77cf0f9640c8ec3b0904399c",
+      "q4": "a07b1aea410c92cbba6cd1c3ce2a8a5a03b8276517b7c59cbc764b4a95349d50"
+    }
+  },
+  "source_provides_admissible_fixed_cohort_bars": false,
+  "source_roster_sha256": "9d9637f631c05d2bc4dbb3cb2d865ea44bc99bdb1bd047f7c2326f8e0554f1d6",
+  "verified_on_utc": "2026-12-04"
+}

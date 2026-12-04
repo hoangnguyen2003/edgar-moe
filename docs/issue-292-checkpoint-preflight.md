@@ -694,6 +694,47 @@ The full 8-K submission SHA-256 is
 The replay still requires complete listing intervals and permitted,
 independently dated market bars.
 
+## Market archive vintage and field audit, December 4, 2026
+
+The retained SEC MIDAS Q3 2022 ZIP has an October 21, 2022 response
+last-modified date and a ZIP member timestamp from the same day. The
+actual CSV includes a price rank and lit and odd-lot volume metrics.
+Its header lacks both the numerical closing price and the total
+trade-volume field listed in the current catalog. Across all 23 Q3
+sessions within the lookback, it contains the same 447 cohort tickers,
+including the documented earlier NLOK symbol and all three tickers absent
+from the retained venue directory. These 10,281 matches corroborate
+ticker activity. The CSV lacks security identifiers and primary venues.
+[SEC per-security files](https://www.sec.gov/data-research/sec-markets-data/marketstructuredata-security) ·
+[SEC methodology](https://www.sec.gov/featured-topics/market-structure-analytics/market-activity-report-methodology)
+
+A 64 KiB ZIP footer obtained from the Q4 per-security file gives its CSV
+a January 24, 2023 timestamp. The HTTP header for that file returns the
+Unix epoch and supplies no credible release date. The separate Q4
+security-by-exchange ZIP reports a January 26, 2023 last-modified date.
+The Q4 checks used metadata only and provide no pre-cutoff bar vintage.
+[SEC security-by-exchange files](https://www.sec.gov/data-research/sec-markets-data/market-structure-data-security-exchange)
+
+The HistoricalData.net evaluation sample supplied daily and minute
+files for four securities, with two ticker matches in the fixed cohort.
+Its eight data files match the bundled manifest. There are 168 matched
+daily rows in the lookback, including 84 with different raw and adjusted
+closes. The stock methodology describes whole-day consolidated volume
+and revisions to historical raw and adjusted fields. The sample's
+latest trading date is December 30, its ZIP member timestamps are
+December 31, and the included license text is dated 2026. This verifies
+the bytes of a later evaluation sample and leaves the exact bar versions
+available at the cutoff unverified. The sample daily files lack CUSIPs,
+archive security identifiers, primary tapes, and bar availability times.
+The other cohort securities would require a separate archive.
+[Evaluation sample](https://historicaldata.net/samples.html) ·
+[Stock methodology](https://historicaldata.net/methodology.html) ·
+[Sample evaluation terms](https://historicaldata.net/terms.html#data-license)
+
+The [aggregate receipt](../ops/issue292/market-archive-vintage-audit-20261204.json)
+records the hashes and field checks. Neither source qualifies for the
+fixed-cohort screen.
+
 ## IEX archive review, December 1, 2026
 
 The retained July 31, 2026 screen audit records the IEX feed, a 120-calendar-day
