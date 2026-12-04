@@ -21,6 +21,7 @@ import zipfile
 import zlib
 from collections import Counter, defaultdict
 from collections.abc import Callable
+from contextlib import suppress
 from datetime import UTC, datetime, timedelta
 from functools import partial
 from pathlib import Path
@@ -58,11 +59,16 @@ FILES = {
     "neon-after.json",
     "SHA256SUMS",
 }
-_TRANSIENT_GH_ERROR = re.compile(rb"gh: (?:HTTP 50[0234]|[^\r\n]* \(HTTP 50[0234]\))")
+_GH_HTTP_ERROR = re.compile(rb"gh: (?:HTTP (\d{3})|[^\r\n]* \(HTTP (\d{3})\))")
+_RETRYABLE_GH_STATUSES = {500, 502, 503, 504}
 CLOSEOUT_GRACE = timedelta(minutes=5)
 
 
 class Refusal(ValueError):
+    pass
+
+
+class ResourceGone(Refusal):
     pass
 
 
@@ -132,7 +138,11 @@ def gh(*args: str, retry_transient: bool = False) -> bytes:
             continue
         if run.returncode == 0:
             return run.stdout
-        if not _TRANSIENT_GH_ERROR.fullmatch(run.stderr.strip()):
+        error = _GH_HTTP_ERROR.fullmatch(run.stderr.strip())
+        status = int(error[1] or error[2]) if error else None
+        if status == 410:
+            raise ResourceGone("actions_metadata_or_download_refused")
+        if status not in _RETRYABLE_GH_STATUSES:
             break
     raise Refusal("actions_metadata_or_download_refused")
 
@@ -641,7 +651,13 @@ def collect(
             fetch("api", f"repos/{REPOSITORY}/actions/runs/{run['id']}/artifacts?per_page=100")
         )["artifacts"]
         match = [a for a in artifacts if a["name"] == name and not a["expired"]]
-        if len(match) != 1:
+        raw_archive = None
+        if len(match) == 1:
+            with suppress(ResourceGone):
+                raw_archive = fetch(
+                    "api", f"repos/{REPOSITORY}/actions/artifacts/{match[0]['id']}/zip"
+                )
+        if raw_archive is None:
             missing.append(
                 {
                     "run_id": run["id"],
@@ -650,7 +666,6 @@ def collect(
                 }
             )
             continue
-        raw_archive = fetch("api", f"repos/{REPOSITORY}/actions/artifacts/{match[0]['id']}/zip")
         try:
             files = archive_files(raw_archive)
             receipt_name = (
