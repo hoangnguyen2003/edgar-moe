@@ -18,6 +18,7 @@ import stat
 import subprocess
 import sys
 import zipfile
+import zlib
 from collections import Counter, defaultdict
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
@@ -166,7 +167,10 @@ def archive_files(raw: bytes) -> dict[str, bytes]:
         if len(names) != len(set(names)) or set(names) - FILES or "SHA256SUMS" not in names:
             raise Refusal("artifact_inventory_refused")
         if any(
-            entry.file_size > 1_048_576 or stat.S_ISLNK(entry.external_attr >> 16)
+            entry.file_size > 1_048_576
+            or stat.S_ISLNK(entry.external_attr >> 16)
+            or entry.flag_bits & 1
+            or entry.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)
             for entry in archive.infolist()
         ):
             raise Refusal("artifact_member_refused")
@@ -646,10 +650,26 @@ def collect(
                 }
             )
             continue
-        files = archive_files(
-            fetch("api", f"repos/{REPOSITORY}/actions/artifacts/{match[0]['id']}/zip")
-        )
-        receipt = json.loads(files.get("correlated-observation.json", files["observation.json"]))
+        raw_archive = fetch("api", f"repos/{REPOSITORY}/actions/artifacts/{match[0]['id']}/zip")
+        try:
+            files = archive_files(raw_archive)
+            receipt_name = (
+                "correlated-observation.json"
+                if "correlated-observation.json" in files
+                else "observation.json"
+            )
+            receipt = json.loads(files[receipt_name])
+            if not isinstance(receipt, dict):
+                raise Refusal("artifact_receipt_refused")
+        except (KeyError, ValueError, zipfile.BadZipFile, zlib.error):
+            missing.append(
+                {
+                    "run_id": run["id"],
+                    "conclusion": run["conclusion"],
+                    "reason": "retained_artifact_invalid",
+                }
+            )
+            continue
         directory = destination / str(run["id"])
         directory.mkdir(mode=0o700)
         for filename, contents in files.items():

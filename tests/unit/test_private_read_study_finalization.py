@@ -346,6 +346,68 @@ def test_collector_uses_first_attempt_status_and_artifact(tmp_path, monkeypatch,
         ]
 
 
+@pytest.mark.parametrize(
+    "damage", ["truncated_zip", "wrong_hash", "invalid_json", "invalid_shape", "missing_receipt"]
+)
+def test_collector_keeps_valid_receipts_when_one_archive_is_unusable(tmp_path, monkeypatch, damage):
+    damaged, valid = record(1), record(0)
+    runs = [
+        row["run"] | {"conclusion": "success", "created_at": row["receipt"]["observed_at"]}
+        for row in (damaged, valid)
+    ]
+
+    def receipt_archive(filename, raw):
+        commitment = hashlib.sha256(raw).hexdigest()
+        return zip_bytes(
+            {
+                filename: raw,
+                "SHA256SUMS": f"{commitment}  reports/private-read-study/{filename}\n".encode(),
+            }
+        )
+
+    original = json.dumps(valid["receipt"]).encode()
+    ok_archive = receipt_archive("observation.json", original)
+    broken = {
+        "truncated_zip": ok_archive[:-16],
+        "wrong_hash": zip_bytes({"observation.json": original, "SHA256SUMS": b"broken commitment"}),
+        "invalid_json": receipt_archive("observation.json", b"{} private-error"),
+        "invalid_shape": receipt_archive("observation.json", b"[]"),
+        "missing_receipt": receipt_archive("neon-before.json", b"{}"),
+    }[damage]
+    prefix = f"repos/{final.REPOSITORY}/actions"
+
+    def fetch(command, endpoint, *args, retry_transient=False):
+        assert command == "api" and retry_transient is True
+        if endpoint == "--method":
+            assert f"{prefix}/workflows/{final.WORKFLOW}/runs" in args
+            return json.dumps({"workflow_runs": runs}).encode()
+        for run in runs:
+            rid = run["id"]
+            if endpoint == f"{prefix}/runs/{rid}/artifacts?per_page=100":
+                return json.dumps(
+                    {
+                        "artifacts": [
+                            {"name": f"private-read-study-{rid}-1", "id": rid, "expired": False}
+                        ]
+                    }
+                ).encode()
+            if endpoint == f"{prefix}/artifacts/{rid}/zip":
+                return broken if rid == damaged["run"]["id"] else ok_archive
+        pytest.fail(f"Unexpected request {endpoint}")
+
+    monkeypatch.setattr(final, "gh", fetch)
+    records, missing = final.collect(environment(), tmp_path)
+
+    assert [row["run"]["id"] for row in records] == [1000]
+    assert missing == [
+        {"run_id": 1001, "conclusion": "success", "reason": "retained_artifact_invalid"}
+    ]
+    assert (tmp_path / "1000" / "observation.json").read_bytes() == original
+    assert not (tmp_path / "1001").exists()
+    report = final.summarize(records, environment(), END, baseline())
+    assert report["status"] == "incomplete" and 1 in report["missing_slots"]
+
+
 def test_original_attempt_must_match_the_listed_run_identity():
     listed = record(0)["run"] | {
         "run_attempt": 2,
