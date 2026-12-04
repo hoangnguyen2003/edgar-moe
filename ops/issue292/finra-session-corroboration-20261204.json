@@ -1,0 +1,45 @@
+{
+  "assessment": "finra_reported_ticker_presence_on_missing_directory_sessions",
+  "catalog": "https://www.finra.org/finra-data/browse-catalog/short-sale-volume-data/daily-short-sale-volume-files",
+  "cohort_source_sha256": "9d9637f631c05d2bc4dbb3cb2d865ea44bc99bdb1bd047f7c2326f8e0554f1d6",
+  "confirmed_historical_bar_vintages": 0,
+  "confirms_primary_listing_or_permanent_identity": false,
+  "cutoff_utc": "2022-12-28T23:23:50+00:00",
+  "fixed_cohort_securities": 503,
+  "provider_rows_published": false,
+  "publication_of_exact_original_versions_independently_verified": false,
+  "publisher": "FINRA",
+  "retained_statistics_use_volume_values": false,
+  "schema_version": 1,
+  "sessions": [
+    {
+      "cohort_ticker_matches": 503,
+      "finra_documented_publication_deadline_utc": "2022-12-21T23:00:00+00:00",
+      "head_and_download_last_modified_match": true,
+      "http_last_modified_utc": "2022-12-21T22:16:15+00:00",
+      "literal_cohort_ticker_matches": 501,
+      "records_with_matching_count_trailer": 9840,
+      "response_headers_sha256": "acc0e4503442dc2b8df3f7583b1909208077d4a370c5dac2a99b89877c25dd86",
+      "retrieved_at_utc": "2026-12-04T03:24:05+00:00",
+      "session": "2022-12-21",
+      "share_class_separator_matches": 2,
+      "source": "https://cdn.finra.org/equity/regsho/daily/CNMSshvol20221221.txt",
+      "source_sha256": "c64960742d0af9f846e43f2829bce6c6733d4e9b857289b48fbe52629e56011b"
+    },
+    {
+      "cohort_ticker_matches": 503,
+      "finra_documented_publication_deadline_utc": "2022-12-28T23:00:00+00:00",
+      "head_and_download_last_modified_match": true,
+      "http_last_modified_utc": "2022-12-28T22:16:11+00:00",
+      "literal_cohort_ticker_matches": 501,
+      "records_with_matching_count_trailer": 9891,
+      "response_headers_sha256": "e23e977e1498892ba38ed29a6fb3ee0bc3e85ad90b59cc13686b76d9d12a3f2f",
+      "retrieved_at_utc": "2026-12-04T03:24:05+00:00",
+      "session": "2022-12-28",
+      "share_class_separator_matches": 2,
+      "source": "https://cdn.finra.org/equity/regsho/daily/CNMSshvol20221228.txt",
+      "source_sha256": "b5c2ae31fa1762b2ab66a2593377830ee41cd090ec77d6ed0aad7fe09eb8267a"
+    }
+  ],
+  "verified_on_utc": "2026-12-04"
+}

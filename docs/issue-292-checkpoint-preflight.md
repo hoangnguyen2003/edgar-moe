@@ -610,6 +610,23 @@ corroborate dated identifiers and venues. Full historical listing
 intervals and permitted close and traded-volume vintages still require
 independent archive evidence.
 
+### FINRA trading activity on the two missing directory dates, December 4, 2026
+
+FINRA's Consolidated NMS files show reported trading activity for all
+**503 cohort tickers** on December 21 and December 28. Each file matches 501
+tickers literally and two after converting the share-class separator from a
+dot to a slash. The files' reported modification times precede the cutoff
+and align with FINRA's same-day publication schedule. The exact original
+releases still lack independent version evidence.
+
+The `Market` field identifies FINRA reporting facilities. These files leave
+primary listings, permanent security identifiers, consolidated market
+volume, and closing prices unverified. The public receipt retains counts
+and checksums only.
+[Aggregate receipt](../ops/issue292/finra-session-corroboration-20261204.json) ·
+[FINRA file catalog](https://www.finra.org/finra-data/browse-catalog/short-sale-volume-data/daily-short-sale-volume-files) ·
+[FINRA file layout](https://www.finra.org/sites/default/files/DailyShortSaleVolumeFileLayout.pdf)
+
 ## Pre-cutoff mapping and successor CUSIPs, December 1, 2026
 
 GH Archive records a public push of the exact SEC CIK Mapper commit at
