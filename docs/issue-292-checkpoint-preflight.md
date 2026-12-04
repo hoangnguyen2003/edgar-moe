@@ -627,6 +627,30 @@ and checksums only.
 [FINRA file catalog](https://www.finra.org/finra-data/browse-catalog/short-sale-volume-data/daily-short-sale-volume-files) ·
 [FINRA file layout](https://www.finra.org/sites/default/files/DailyShortSaleVolumeFileLayout.pdf)
 
+### Public directory snapshots around the missing sessions
+
+GitHub Archive records the screener directory's December 21 push at
+**00:15:48 UTC**, before that day's open. Its next directory revision was
+pushed at **00:17:05 UTC on December 23**, after the December 22 close.
+The December 23 commit names the December 21 commit as its parent. Replaying
+the three venue files in both revisions gave the same **500 ticker and
+venue matches** against the fixed cohort. Separate issuer and exchange
+filings identify the listings for the three absent securities.
+[December 21 archive hour](https://data.gharchive.org/2022-12-21-0.json.gz) ·
+[December 23 archive hour](https://data.gharchive.org/2022-12-23-0.json.gz) ·
+[Primary-listing receipt](../ops/issue292/primary-listing-tapes-20261202.json)
+
+The December 28 push at **00:16:42 UTC** reports the same 500 ticker and
+venue matches. It still places Evergy on NYSE. The SEC filing and exchange
+certification establish the move to Nasdaq at that day's open, so a later
+December 28 bar for Evergy needs Tape C source evidence. These snapshots
+establish which directory versions were publicly available around the missing
+sessions. Venue changes between captures, continuous share-class intervals
+and historical bar vintages still require separate evidence.
+[December 28 archive hour](https://data.gharchive.org/2022-12-28-0.json.gz) ·
+[Evergy transfer notice](https://www.sec.gov/Archives/edgar/data/1711269/000119312522305429/d367671d8k.htm) ·
+[Aggregate receipt](../ops/issue292/december-directory-publication-anchors-20261204.json)
+
 ## Pre-cutoff mapping and successor CUSIPs, December 1, 2026
 
 GH Archive records a public push of the exact SEC CIK Mapper commit at
