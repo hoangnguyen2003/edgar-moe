@@ -270,17 +270,18 @@ def test_gh_recovers_one_transient_read_failure(monkeypatch, initial_error):
 
 
 @pytest.mark.parametrize(
-    "message,retry,attempts",
+    "message,retry,attempts,refusal",
     [
-        (b"gh: HTTP 503\n", True, [60, 15]),
-        (b"gh: HTTP 503\n", False, [60]),
-        (b"gh: Forbidden (HTTP 403)\n", True, [60]),
-        (b"gh: HTTP 429\n", True, [60]),
-        (b"gh: HTTP 410\n", True, [60]),
+        (b"gh: HTTP 503\n", True, [60, 15], final.Refusal),
+        (b"gh: HTTP 503\n", False, [60], final.Refusal),
+        (b"gh: Forbidden (HTTP 403)\n", True, [60], final.Refusal),
+        (b"gh: HTTP 429\n", True, [60], final.Refusal),
+        (b"gh: HTTP 410\n", True, [60], final.ResourceGone),
+        (b"gh: Artifact expired (HTTP 410)\n", True, [60], final.ResourceGone),
     ],
 )
 def test_gh_refuses_persistent_failures_without_exposing_error_body(
-    monkeypatch, message, retry, attempts
+    monkeypatch, message, retry, attempts, refusal
 ):
     calls = []
 
@@ -290,8 +291,9 @@ def test_gh_refuses_persistent_failures_without_exposing_error_body(
         return subprocess.CompletedProcess(args, 1, b"private error body", message)
 
     monkeypatch.setattr(final.subprocess, "run", run)
-    with pytest.raises(final.Refusal, match="^actions_metadata_or_download_refused$"):
+    with pytest.raises(refusal, match="^actions_metadata_or_download_refused$") as error:
         final.gh("api", f"repos/{final.REPOSITORY}/actions/artifacts/1/zip", retry_transient=retry)
+    assert type(error.value) is refusal
     assert calls == attempts
 
 
@@ -347,7 +349,8 @@ def test_collector_uses_first_attempt_status_and_artifact(tmp_path, monkeypatch,
 
 
 @pytest.mark.parametrize(
-    "damage", ["truncated_zip", "wrong_hash", "invalid_json", "invalid_shape", "missing_receipt"]
+    "damage",
+    ["truncated_zip", "wrong_hash", "invalid_json", "invalid_shape", "missing_receipt", "gone"],
 )
 def test_collector_keeps_valid_receipts_when_one_archive_is_unusable(tmp_path, monkeypatch, damage):
     damaged, valid = record(1), record(0)
@@ -373,7 +376,7 @@ def test_collector_keeps_valid_receipts_when_one_archive_is_unusable(tmp_path, m
         "invalid_json": receipt_archive("observation.json", b"{} private-error"),
         "invalid_shape": receipt_archive("observation.json", b"[]"),
         "missing_receipt": receipt_archive("neon-before.json", b"{}"),
-    }[damage]
+    }.get(damage)
     prefix = f"repos/{final.REPOSITORY}/actions"
 
     def fetch(command, endpoint, *args, retry_transient=False):
@@ -392,16 +395,19 @@ def test_collector_keeps_valid_receipts_when_one_archive_is_unusable(tmp_path, m
                     }
                 ).encode()
             if endpoint == f"{prefix}/artifacts/{rid}/zip":
-                return broken if rid == damaged["run"]["id"] else ok_archive
+                if rid == damaged["run"]["id"]:
+                    if damage == "gone":
+                        raise final.ResourceGone("actions_metadata_or_download_refused")
+                    return broken
+                return ok_archive
         pytest.fail(f"Unexpected request {endpoint}")
 
     monkeypatch.setattr(final, "gh", fetch)
     records, missing = final.collect(environment(), tmp_path)
 
     assert [row["run"]["id"] for row in records] == [1000]
-    assert missing == [
-        {"run_id": 1001, "conclusion": "success", "reason": "retained_artifact_invalid"}
-    ]
+    reason = "retained_artifact_missing" if damage == "gone" else "retained_artifact_invalid"
+    assert missing == [{"run_id": 1001, "conclusion": "success", "reason": reason}]
     assert (tmp_path / "1000" / "observation.json").read_bytes() == original
     assert not (tmp_path / "1001").exists()
     report = final.summarize(records, environment(), END, baseline())
