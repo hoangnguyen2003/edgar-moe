@@ -1007,3 +1007,27 @@ each symbol to the retained share class through the lookback. This review
 used documentation and response headers only.
 [UTP binary output specification](https://www.utpplan.com/DOC/UtpBinaryOutputSpec-1.2a.pdf) ·
 [UTP message processing notice](https://www.nasdaqtrader.com/TraderNews.aspx?id=UTP2019-17)
+
+### All-tape Nasdaq summaries and the December 28 cutoff
+
+Nasdaq Last Sale Plus is a candidate for a consolidated replay across
+Tapes A, B and C. Nasdaq's May 2021 update added consolidated open, high,
+low and close to the existing consolidated volume. It documents three
+cumulative summary transmissions. On December 28, 2022, the nominal
+16:15 and 17:00 New York transmissions fall at 21:15 and 22:00 UTC,
+before the 23:23:50 UTC cutoff. The 20:15 final transmission falls at
+01:15 UTC on December 29, after the cutoff. These times describe the
+schedule. The actual release and revision of each archived observation
+still need verification.
+[Nasdaq technical notice](https://classic.nasdaqtrader.com/TraderNews.aspx?id=dtn2021-7) ·
+[SEC implementation filing](https://www.sec.gov/files/rules/sro/nasdaq/2021/34-91526.pdf)
+
+Databento's `EQUS.SUMMARY` daily `ohlcv-1d` bars represent the final 20:15
+summary, including post-market volume. Its `statistics` schema identifies
+the earlier releases separately. A final-summary replay targets December 27
+as the latest possible eligible session under this schedule. Using a
+preliminary December 28 summary requires a separately specified policy,
+its exact archived release, and a fresh screen-to-dataset binding. The
+consolidated measure also differs from the retained IEX-only screen.
+Authorized 2022 archive access within the project budget remains unverified.
+[Databento summary specification](https://databento.com/docs/datasets/equs-summary#end-of-day-summary)
