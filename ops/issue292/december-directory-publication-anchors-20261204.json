@@ -1,0 +1,58 @@
+{
+  "assessment": "independent_publication_anchors_for_listing_snapshot_gaps",
+  "complete_listing_intervals_verified": false,
+  "directory_history_sha256": "f77cad3742d72e3afa45b8edecfca622e3917c3ab60ebdc69f31e5059f2d0c49",
+  "directory_repository": "rreichel3/US-Stock-Symbols",
+  "distinct_members_in_same_venue_across_snapshots": 500,
+  "fixed_cohort_members": 503,
+  "known_effective_transfer_after_december_28_snapshot": 1,
+  "market_bar_versions_verified": false,
+  "members_with_separate_listing_evidence": 3,
+  "provider_rows_published": false,
+  "regular_sessions": {
+    "2022-12-21": {
+      "closes_at": "2022-12-21T21:00:00+00:00",
+      "opens_at": "2022-12-21T14:30:00+00:00"
+    },
+    "2022-12-28": {
+      "closes_at": "2022-12-28T21:00:00+00:00",
+      "opens_at": "2022-12-28T14:30:00+00:00"
+    }
+  },
+  "research_cutoff": "2022-12-28T23:23:50+00:00",
+  "schema_version": 1,
+  "source_roster_sha256": "9d9637f631c05d2bc4dbb3cb2d865ea44bc99bdb1bd047f7c2326f8e0554f1d6",
+  "verified_on_utc": "2026-12-04",
+  "verified_public_pushes": [
+    {
+      "gharchive_event_id": "26010083534",
+      "gharchive_event_sha256": "4a87fe9b2f1375581da31dec51d5103a63275c76387a000e400e0f9d990d53fd",
+      "gharchive_hour_sha256": "0d8590b937359639f2d9afea537b701e27b69e1c21fcf200e3fea71c5a7caa89",
+      "gharchive_hour_url": "https://data.gharchive.org/2022-12-21-0.json.gz",
+      "head": "90639f42bb91308fd0e338c2e01a50d1dd56bc53",
+      "matched_cohort_listings": 500,
+      "parent": "36551faaefcb7ceaa9b2e742c2c313050038e163",
+      "public_push_at": "2022-12-21T00:15:48Z"
+    },
+    {
+      "gharchive_event_id": "26055291224",
+      "gharchive_event_sha256": "fbfd43f444a2c4ad2fe85ed8c19b9e8e7546cbc1b453103bb27164882362b48d",
+      "gharchive_hour_sha256": "11c5164acd09a08fb0f5ade31a0a694db1fedd438645f43979039a440c9bb5ce",
+      "gharchive_hour_url": "https://data.gharchive.org/2022-12-23-0.json.gz",
+      "head": "f8194920a1cdef898984da242c250c7c2cbf2e04",
+      "matched_cohort_listings": 500,
+      "parent": "90639f42bb91308fd0e338c2e01a50d1dd56bc53",
+      "public_push_at": "2022-12-23T00:17:05Z"
+    },
+    {
+      "gharchive_event_id": "26113237237",
+      "gharchive_event_sha256": "f52a8f62480c1886ab90af55673c4a4e186ad324533efec0003c49bffd0ce756",
+      "gharchive_hour_sha256": "585e2e98ff288658b1a60ac10d62f93781fd8548451dcd4109665fa771ef4d15",
+      "gharchive_hour_url": "https://data.gharchive.org/2022-12-28-0.json.gz",
+      "head": "e4a80146649935d7b7104efd586a8cb83721c14d",
+      "matched_cohort_listings": 500,
+      "parent": "59708e371d4769651190f055965722b1a500b76d",
+      "public_push_at": "2022-12-28T00:16:42Z"
+    }
+  ]
+}
