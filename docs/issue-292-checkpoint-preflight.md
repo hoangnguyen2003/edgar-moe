@@ -578,6 +578,38 @@ These observations narrow the remaining archive join to dated share-class
 continuity and final bar versions. The directory does not supply permanent
 security identifiers or market bars.
 
+### Cohort listing-disclosure and settlement cross-check, December 3, 2026
+
+Two SEC full-text searches covered all 500 issuers in the 503-security
+cohort. The searches covered six filing families and their indexed
+exhibits from August 15 through December 28, 2022. Nine distinct documents
+matched. One confirms Gen Digital's November 8 ticker change and one
+confirms Evergy's December 28 exchange transfer. A preliminary
+announcement refers to the same Gen Digital change. Three matches describe
+events before the lookback and three refer to financing or settlement.
+The search is limited to the recorded phrases and form families.
+[SEC full-text search](https://www.sec.gov/edgar/search/) ·
+[Gen Digital filing](https://www.sec.gov/Archives/edgar/data/849399/000110465922115277/tm2229813d1_8k.htm) ·
+[Evergy filing](https://www.sec.gov/Archives/edgar/data/1711269/000119312522305429/d367671d8k.htm)
+
+An offline join matched **500 of 503** cohort securities in **14,106**
+distinct security-date pairs across **63 sessions**. It matched settlement
+CUSIPs against the reconciled common-share identifiers, allowed the two
+documented compact share-class spellings and Gen Digital's prior symbol,
+and required a positive ticker and venue observation in the directory
+associated with that session. Seven SEC release archives supplied the
+settlement dates. Two of the 65 directory sessions in this range had no
+settlement rows. The three cohort names absent from the directory remain
+covered by the separate issuer and exchange filings cited above.
+[Aggregate receipt](../ops/issue292/sec-listing-disclosure-and-directory-crosscheck-20261203.json) ·
+[SEC settlement data definitions](https://www.sec.gov/data-research/sec-markets-data/fails-deliver-data)
+
+A settlement date can lag the trade date, and a directory captured after
+the close can reflect a change for the next session. These matches
+corroborate dated identifiers and venues. Full historical listing
+intervals and permitted close and traded-volume vintages still require
+independent archive evidence.
+
 ## Pre-cutoff mapping and successor CUSIPs, December 1, 2026
 
 GH Archive records a public push of the exact SEC CIK Mapper commit at

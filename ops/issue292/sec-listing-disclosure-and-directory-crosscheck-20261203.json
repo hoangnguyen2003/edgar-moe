@@ -1,0 +1,174 @@
+{
+  "assessment": "sec_listing_disclosure_and_settlement_directory_cross_check",
+  "complete_listing_intervals_verified": false,
+  "daily_trading_bar_vintages_verified": false,
+  "filing_index": {
+    "distinct_documents_reviewed": 9,
+    "document_classification_counts": {
+      "effective_exchange_transfer_in_lookback": 1,
+      "effective_ticker_change_in_lookback": 1,
+      "event_before_lookback": 3,
+      "financing_or_settlement_language": 3,
+      "preliminary_announcement_of_same_ticker_change": 1
+    },
+    "documents": [
+      {
+        "accession": "0001104659-22-099111",
+        "classification": "preliminary_announcement_of_same_ticker_change",
+        "filing_date": "2022-09-12",
+        "sha256": "1f2531c90c6446460d179be3ae6d11b64be630ffa2ea651eefb819ed1a02896d",
+        "url": "https://www.sec.gov/Archives/edgar/data/849399/000110465922099111/tm2225494d3_ex99-01.htm"
+      },
+      {
+        "accession": "0001104659-22-115003",
+        "classification": "financing_or_settlement_language",
+        "filing_date": "2022-11-07",
+        "sha256": "4864c7d13e1a9ebfa8052f860d5c9ff84f4730a2389ea7d96303a25076c5219f",
+        "url": "https://www.sec.gov/Archives/edgar/data/1101239/000110465922115003/tm2229668d3_ex1-1.htm"
+      },
+      {
+        "accession": "0001104659-22-115277",
+        "classification": "effective_ticker_change_in_lookback",
+        "filing_date": "2022-11-07",
+        "sha256": "4c52c7345befa5908a4674972329841a74e8962da864fc3166d76f3ac7ea19aa",
+        "url": "https://www.sec.gov/Archives/edgar/data/849399/000110465922115277/tm2229813d1_8k.htm"
+      },
+      {
+        "accession": "0001104659-22-117164",
+        "classification": "financing_or_settlement_language",
+        "filing_date": "2022-11-10",
+        "sha256": "2a09922d731b61b84cace3e0b7734e9c31fea32e37c48caef3d1a18f55c41896",
+        "url": "https://www.sec.gov/Archives/edgar/data/1326160/000110465922117164/tm2229710d2_ex99-1.htm"
+      },
+      {
+        "accession": "0001156039-22-000084",
+        "classification": "event_before_lookback",
+        "filing_date": "2022-10-19",
+        "sha256": "ea3190520146a2049953748f8b52664498a5dbf7134012c65170a83eeeaff4b0",
+        "url": "https://www.sec.gov/Archives/edgar/data/1156039/000115603922000084/elv-20220930.htm"
+      },
+      {
+        "accession": "0001193125-22-286302",
+        "classification": "financing_or_settlement_language",
+        "filing_date": "2022-11-16",
+        "sha256": "5245448d9d75cfd9f9d4b56325076d4c0befb359a9d8e3365eb5ec612cff7613",
+        "url": "https://www.sec.gov/Archives/edgar/data/354190/000119312522286302/d379912dex11.htm"
+      },
+      {
+        "accession": "0001193125-22-305429",
+        "classification": "effective_exchange_transfer_in_lookback",
+        "filing_date": "2022-12-15",
+        "sha256": "3113f78580775ba6a48d7947375cb06d9ca1085a3a81bd2fd6df2ed0478c1dec",
+        "url": "https://www.sec.gov/Archives/edgar/data/1711269/000119312522305429/d367671d8k.htm"
+      },
+      {
+        "accession": "0001821825-22-000012",
+        "classification": "event_before_lookback",
+        "filing_date": "2022-11-04",
+        "sha256": "8fc21a70393fb65d7d59790974913d417b71a24e7d3476ae8546f24efc84c344",
+        "url": "https://www.sec.gov/Archives/edgar/data/1821825/000182182522000012/ogn-20220930.htm"
+      },
+      {
+        "accession": "0001868275-22-000094",
+        "classification": "event_before_lookback",
+        "filing_date": "2022-11-08",
+        "sha256": "f16f89a372dbc90612a32e9350442890be3573c481ec147edaebf2c81b90d3be",
+        "url": "https://www.sec.gov/Archives/edgar/data/1868275/000186827522000094/ceg-20220930.htm"
+      }
+    ],
+    "endpoint": "https://efts.sec.gov/LATEST/search-index",
+    "filing_date_end": "2022-12-28",
+    "filing_date_start": "2022-08-15",
+    "form_families": [
+      "8-K",
+      "10-Q",
+      "10-K",
+      "6-K",
+      "20-F",
+      "40-F"
+    ],
+    "issuer_count": 500,
+    "issuers_per_batch": 50,
+    "searches": [
+      {
+        "distinct_indexed_documents": 7,
+        "phrase_alternatives": [
+          "new ticker symbol",
+          "ticker symbol will change",
+          "changed its ticker symbol",
+          "change its ticker symbol",
+          "transfer its listing",
+          "listing transfer",
+          "regular-way trading"
+        ],
+        "public_response_sha256": [
+          "7d6d39358c12a2678bf97eef545443f09d72b50db732e223aa220e6503fe35eb",
+          "7d74753c7728709afe005234662d1caa46dc87095315cd5fa86990324da484ef",
+          "7c6feb9b0965940cda3e6dbc40973ae7988efb640cb594e50db08eb579d0d1a6",
+          "8a4930d1559690b8a376ac01ced107f5c977f572cfd70db5fa07f519a79aace3",
+          "a34baf9b75986fbb7d9b7f24103d726cced91ce37f089f392b0910bafe67e676",
+          "1323f4a38c56d84d8aaf423847c91e0778057e337828c90ea88fb41fa5d31d61",
+          "c3339c24e688585b2f15152f1e7a566c2f35c6f2c81144cc44f2f922bfc90a2e",
+          "0e5a1e0a05dab95b96365e390ec0472b4930095572a40a1b1c4a6a0e8e56cb57",
+          "0438f32bc235c9fe88ee294e8e8e42aecad210145b7437182898b0fe0a05b741",
+          "06e65fcbcf163d13e60a4c421c0eafe81e099b80a97b365c915bc4890d484610"
+        ]
+      },
+      {
+        "distinct_indexed_documents": 3,
+        "phrase_alternatives": [
+          "transfer the listing",
+          "transfer of its listing",
+          "ticker symbol changed",
+          "ticker symbol was changed",
+          "begin trading under",
+          "cease trading under",
+          "trading symbol change"
+        ],
+        "public_response_sha256": [
+          "09998b8d35846a6dc66f17a6872b779523cd6a31a96afa847f14a0651b4edb05",
+          "d6349a62ee2b203c11834609c1688528b6d5e9b5629ec76a242f035a53338d4b",
+          "afc8119ea7a34ed5a72a674f3e7ee8e550c9d487aa59f7c8bf3b26c55f649887",
+          "d02f8fd20e0be1f7fe8294b3abcdfbaa7a2c9c7be5cc7971e25ea7c6c1405109",
+          "b23823179a2a13d0794720bcb205191ce6989686218dc9c300aaa9456913e314",
+          "d35dfa2eedbdb63d0f4f3660e5a3351d9b3a2fc8a0a94b8220bf090d439f1683",
+          "e6eb2143773831a9a1b35507ed72450fd505c830984910872295fa1c22332d80",
+          "868aeb1fd40ce434834dba40aee7575c8bad6e66bab162602e262f639d336458",
+          "d71774526db309a35bb220f5d7ffe214f167ebb95f60fd25bbcf94a7cf05daa2",
+          "5a199964313a915fdc8ce1a0ac8f1360b78322be1132d4a66012782a01e5047c"
+        ]
+      }
+    ]
+  },
+  "fixed_cohort_securities": 503,
+  "provider_rows_published": false,
+  "reconciled_identity_sha256": "7692b4289ea13e15b738380e1bfb933a20d076cad2238ff6920258cb26efdd99",
+  "research_cutoff_utc": "2022-12-28T23:23:50+00:00",
+  "schema_version": 1,
+  "settlement_and_directory_cross_check": {
+    "corroborated_cohort_members": 500,
+    "corroborated_member_session_pairs": 14106,
+    "directory_history_sha256": "f77cad3742d72e3afa45b8edecfca622e3917c3ab60ebdc69f31e5059f2d0c49",
+    "directory_sessions_in_settlement_range": 65,
+    "directory_sessions_without_settlement_rows": [
+      "2022-10-10",
+      "2022-11-11"
+    ],
+    "first_directory_session_in_settlement_range": "2022-08-30",
+    "last_directory_session_in_settlement_range": "2022-11-30",
+    "maximum_member_matches_per_session": 390,
+    "minimum_member_matches_per_session": 163,
+    "sec_source_archives_sha256": {
+      "202208b": "054e40fb1609d56df18caee06063dafbdf50ad9f2af8f1675ac55b0af7e0f946",
+      "202209a": "aee3338c6d8a4c72890758d11919d0462b51458245cc703aad1ba0c8f4283268",
+      "202209b": "e3005f57c8fb62ca349118081a573946582012530e6a47880fc6ec1c56252f35",
+      "202210a": "a7b33e35927ec22723b29cf26a90182a74b7c4b8a7eb81f93f72acdab52318f6",
+      "202210b": "f9d2ecf49b08376d0a3b0195df88bfc43db945f4a9fe28906ef18bd0faa3286e",
+      "202211a": "6821e301fad424a6371eb0ae248382a653c2d91b9e9bd28309567178cfa8e74d",
+      "202211b": "2196fe3b335db71730e92f945a2485a7362633d327923f8acdf862a71f09f707"
+    },
+    "sessions_with_matches": 63
+  },
+  "source_roster_sha256": "9d9637f631c05d2bc4dbb3cb2d865ea44bc99bdb1bd047f7c2326f8e0554f1d6",
+  "verified_on_utc": "2026-12-03"
+}
