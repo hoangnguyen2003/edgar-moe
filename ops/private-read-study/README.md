@@ -6,6 +6,16 @@ reader. Setup verified four native query paths, 15 redacted query plans
 and a pre-start trace. Those requests contribute zero measurement samples.
 [Replacement setup evidence](evidence/restart-20261129/)
 
+On December 4, Vercel's token inventory confirmed that the existing
+project-scoped trace credential expires at **05:29:13.361 UTC on December 6**.
+The project, deployment host and token metadata matched the existing study
+configuration. The GitHub expiry guard now uses that timestamp. Under the
+hourly schedule, the correction makes six more pairs eligible for trace
+attribution. The last 14 scheduled pairs fall after expiry. If they run
+with this credential, the observer records their HTTP and database evidence
+with platform startup marked unobserved.
+[Redacted expiry verification](evidence/trace-expiry-20261204.json)
+
 The November 27 study stopped after 11 of 168 pairs. All 22 HTTP reads
 passed. One provider trace was unavailable, and the correlation command
 returned a failure after writing a valid degraded receipt. GitHub disabled
