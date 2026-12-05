@@ -350,7 +350,17 @@ def test_collector_uses_first_attempt_status_and_artifact(tmp_path, monkeypatch,
 
 @pytest.mark.parametrize(
     "damage",
-    ["truncated_zip", "wrong_hash", "invalid_json", "invalid_shape", "missing_receipt", "gone"],
+    [
+        "truncated_zip",
+        "wrong_hash",
+        "invalid_json",
+        "invalid_shape",
+        "missing_timing",
+        "invalid_sample",
+        "wrong_policy",
+        "missing_receipt",
+        "gone",
+    ],
 )
 def test_collector_keeps_valid_receipts_when_one_archive_is_unusable(tmp_path, monkeypatch, damage):
     damaged, valid = record(1), record(0)
@@ -370,11 +380,24 @@ def test_collector_keeps_valid_receipts_when_one_archive_is_unusable(tmp_path, m
 
     original = json.dumps(valid["receipt"]).encode()
     ok_archive = receipt_archive("observation.json", original)
+    damaged_receipt = damaged["receipt"]
+    if damage == "missing_timing":
+        del damaged_receipt["samples"][1]["origin_timing"]["snapshot_us"]
+    elif damage == "invalid_sample":
+        damaged_receipt["samples"][1] = None
+    elif damage == "wrong_policy":
+        damaged_receipt["policy_sha256"] = "d" * 64
+    invalid_observation = receipt_archive(
+        "correlated-observation.json", json.dumps(damaged_receipt).encode()
+    )
     broken = {
         "truncated_zip": ok_archive[:-16],
         "wrong_hash": zip_bytes({"observation.json": original, "SHA256SUMS": b"broken commitment"}),
         "invalid_json": receipt_archive("observation.json", b"{} private-error"),
         "invalid_shape": receipt_archive("observation.json", b"[]"),
+        "missing_timing": invalid_observation,
+        "invalid_sample": invalid_observation,
+        "wrong_policy": invalid_observation,
         "missing_receipt": receipt_archive("neon-before.json", b"{}"),
     }.get(damage)
     prefix = f"repos/{final.REPOSITORY}/actions"

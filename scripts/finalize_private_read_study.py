@@ -54,6 +54,15 @@ BASELINE = (
 ORIGINAL_BENCHMARK = ROOT / "reports/forward_read_path_benchmark.json"
 SETUP_EVIDENCE = ROOT / "ops/private-read-study/evidence"
 ROUTES = ("status", "forecasts", "ticker-filter", "performance")
+ORIGIN_TIMINGS = (
+    "preparation_us",
+    "observer_connect_us",
+    "reader_connect_us",
+    "integrity_us",
+    "service_us",
+    "snapshot_us",
+    "lifecycle_us",
+)
 FILES = {
     "observation.json",
     "correlated-observation.json",
@@ -347,6 +356,87 @@ def quantiles(values: list[int]) -> dict[str, int] | None:
     }
 
 
+def _validate_observation(
+    meta: dict[str, Any],
+    receipt: dict[str, Any],
+    env: dict[str, str],
+    start: datetime,
+    end: datetime,
+) -> tuple[datetime, int, str]:
+    if (
+        meta["head_branch"] != "main"
+        or meta["run_attempt"] != 1
+        or not re.fullmatch(r"[a-f0-9]{40}", meta["head_sha"])
+        or receipt.get("scope") != "separate_portfolio_study290_observation"
+        or receipt.get("schema_version") != 2
+        or receipt.get("host_sha256") != env["STUDY_DEPLOYMENT_HOST_SHA256"]
+        or receipt.get("policy_sha256") != env["STUDY_POLICY_SHA256"]
+        or receipt.get("response_bodies_retained") is not False
+        or receipt.get("database_credentials_in_probe") is not False
+    ):
+        raise Refusal("observation_identity_or_provenance_refused")
+    stamp = datetime.fromisoformat(receipt["observed_at"])
+    slot = receipt["hourly_slot"]
+    if (
+        stamp.utcoffset() != timedelta(0)
+        or not start <= stamp < end
+        or type(slot) is not int
+        or slot != int((stamp - start).total_seconds() // 3600)
+    ):
+        raise Refusal("observation_window_refused")
+    if meta["event"] == "workflow_dispatch":
+        try:
+            active_slot(start, end, receipt["scheduled_at"], stamp)
+        except (AdmissionError, KeyError, TypeError):
+            raise Refusal("signed_observation_slot_refused") from None
+
+    lifecycle = receipt.get("database_lifecycle", {})
+    if not isinstance(lifecycle, dict) or not isinstance(
+        database := lifecycle.get("cohort", "unobserved"), str
+    ):
+        raise Refusal("database_cohort_refused")
+    samples = receipt["samples"]
+    if not isinstance(samples, list) or len(samples) not in (1, 2):
+        raise Refusal("sample_count_refused")
+    for sample, phase in zip(samples, ("first", "paired"), strict=False):
+        if not isinstance(sample, dict) or sample.get("phase") != phase:
+            raise Refusal("sample_phase_refused")
+        if sample.get("route") != ROUTES[slot % 4]:
+            raise Refusal("rotating_route_refused")
+        if not isinstance(sample.get("edge_cache"), str) or not isinstance(
+            sample.get("status"), str
+        ):
+            raise Refusal("sample_outcome_refused")
+        platform = sample.get("platform_start_type")
+        if not isinstance(platform, str) or platform not in {"cold", "warm", "unobserved"}:
+            raise Refusal("platform_cohort_refused")
+        provider = sample.get("provider_trace", {})
+        if not isinstance(provider, dict):
+            raise Refusal("platform_attribution_refused")
+        if platform != "unobserved" and (
+            provider.get("status") != "passed" or provider.get("classification") != platform
+        ):
+            raise Refusal("platform_attribution_refused")
+        timings = sample.get("origin_timing")
+        if timings is not None and (
+            not isinstance(timings, dict)
+            or not isinstance(timings.get("process", "unobserved"), str)
+        ):
+            raise Refusal("numeric_timing_refused")
+        if sample["status"] == "passed":
+            if (
+                type(sample.get("http_elapsed_us")) is not int
+                or sample["http_elapsed_us"] < 0
+                or not isinstance(timings, dict)
+                or not set(ORIGIN_TIMINGS) <= timings.keys()
+                or any(type(v) is not int or v < 0 for k, v in timings.items() if k != "process")
+            ):
+                raise Refusal("numeric_timing_refused")
+        elif not isinstance(sample.get("reason", "unclassified"), str):
+            raise Refusal("sample_outcome_refused")
+    return stamp, slot, database
+
+
 def summarize(
     records: list[dict[str, Any]], env: dict[str, str], now: datetime, baseline: dict[str, Any]
 ) -> dict[str, Any]:
@@ -370,32 +460,7 @@ def summarize(
         meta, receipt = record["run"], record["receipt"]
         if meta["event"] != event:
             continue
-        if (
-            meta["head_branch"] != "main"
-            or meta["run_attempt"] != 1
-            or not re.fullmatch(r"[a-f0-9]{40}", meta["head_sha"])
-            or receipt.get("scope") != "separate_portfolio_study290_observation"
-            or receipt.get("schema_version") != 2
-            or receipt.get("host_sha256") != env["STUDY_DEPLOYMENT_HOST_SHA256"]
-            or receipt.get("policy_sha256") != env["STUDY_POLICY_SHA256"]
-            or receipt.get("response_bodies_retained") is not False
-            or receipt.get("database_credentials_in_probe") is not False
-        ):
-            raise Refusal("observation_identity_or_provenance_refused")
-        stamp = datetime.fromisoformat(receipt["observed_at"])
-        slot = receipt["hourly_slot"]
-        if (
-            stamp.utcoffset() != timedelta(0)
-            or not start <= stamp < end
-            or type(slot) is not int
-            or slot != int((stamp - start).total_seconds() // 3600)
-        ):
-            raise Refusal("observation_window_refused")
-        if event == "workflow_dispatch":
-            try:
-                active_slot(start, end, receipt["scheduled_at"], stamp)
-            except (AdmissionError, KeyError, TypeError):
-                raise Refusal("signed_observation_slot_refused") from None
+        stamp, slot, database = _validate_observation(meta, receipt, env, start, end)
         slots[slot].append(meta["id"])
         pair_starts.append(stamp)
         degraded_pairs += receipt.get("status") == "degraded"
@@ -416,17 +481,8 @@ def summarize(
         )
         dates.add(stamp.date().isoformat())
         source_commits.add(meta["head_sha"])
-        if len(receipt["samples"]) not in (1, 2):
-            raise Refusal("sample_count_refused")
-        if [x["phase"] for x in receipt["samples"]] != ["first", "paired"][
-            : len(receipt["samples"])
-        ]:
-            raise Refusal("sample_phase_refused")
-        database_counts[receipt.get("database_lifecycle", {}).get("cohort", "unobserved")] += 1
+        database_counts[database] += 1
         for sample in receipt["samples"]:
-            route = sample["route"]
-            if route != ROUTES[slot % 4]:
-                raise Refusal("rotating_route_refused")
             attempts += 1
             passed = sample["status"] == "passed"
             errors += not passed
@@ -435,53 +491,28 @@ def summarize(
             provider = sample.get("provider_trace", {})
             trace_status = provider.get("status")
             trace_counts[
-                trace_status if trace_status in {"passed", "refused"} else "unobserved"
+                trace_status if trace_status in ("passed", "refused") else "unobserved"
             ] += 1
             platform = sample["platform_start_type"]
             platform_counts[platform] += 1
             edge_counts[sample["edge_cache"]] += 1
-            if platform not in {"cold", "warm", "unobserved"}:
-                raise Refusal("platform_cohort_refused")
-            if platform != "unobserved" and (
-                provider.get("status") != "passed" or provider.get("classification") != platform
-            ):
-                raise Refusal("platform_attribution_refused")
-            lifecycle = receipt.get("database_lifecycle", {})
-            db = lifecycle.get("cohort", "unobserved")
             process = (sample.get("origin_timing") or {}).get("process", "unobserved")
             # Keep code, route, phase, edge, platform, DB state and process apart.
             key = (
                 meta["head_sha"],
-                route,
+                sample["route"],
                 sample["phase"],
                 sample["edge_cache"],
                 platform,
-                db,
+                database,
                 process,
             )
             groups[key].append(sample)
     cohorts = []
     for group_key, samples in sorted(groups.items()):
         good = [sample for sample in samples if sample["status"] == "passed"]
-        for sample in good:
-            timings = sample["origin_timing"]
-            if (
-                type(sample.get("http_elapsed_us")) is not int
-                or sample["http_elapsed_us"] < 0
-                or not isinstance(timings, dict)
-                or any(type(v) is not int or v < 0 for k, v in timings.items() if k != "process")
-            ):
-                raise Refusal("numeric_timing_refused")
         metrics = {"http_elapsed_us": quantiles([x["http_elapsed_us"] for x in good])}
-        for metric in (
-            "preparation_us",
-            "observer_connect_us",
-            "reader_connect_us",
-            "integrity_us",
-            "service_us",
-            "snapshot_us",
-            "lifecycle_us",
-        ):
+        for metric in ORIGIN_TIMINGS:
             metrics[metric] = quantiles([x["origin_timing"][metric] for x in good])
         cohorts.append(
             dict(
@@ -759,7 +790,9 @@ def collect(
             receipt = json.loads(files[receipt_name])
             if not isinstance(receipt, dict):
                 raise Refusal("artifact_receipt_refused")
-        except (KeyError, ValueError, zipfile.BadZipFile, zlib.error):
+            if receipt.get("scope") == "separate_portfolio_study290_observation":
+                _validate_observation(run, receipt, env, start, end)
+        except (KeyError, TypeError, ValueError, RecursionError, zipfile.BadZipFile, zlib.error):
             missing.append(
                 {
                     "run_id": run["id"],
