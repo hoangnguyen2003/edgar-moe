@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "verified_on_utc": "2026-12-05",
+  "archive_header": {
+    "archive_range_bytes": 1340,
+    "archive_requests": 6,
+    "archive_version": 312,
+    "dataset": "andrewmvd/sp-500-stocks",
+    "field_semantics_and_revision_history_verified": false,
+    "fields": [
+      "Date",
+      "Symbol",
+      "Adj Close",
+      "Close",
+      "High",
+      "Low",
+      "Open",
+      "Volume"
+    ],
+    "header_sha256": "56cf3b68ebfc51f235fbb3e02c7b9324e8ddb29f04d584fb6897eb878f47c43c",
+    "market_rows_decoded_or_retained": 0,
+    "object_generation": "1672189089428295",
+    "original_public_release_bound_to_exact_object": false,
+    "source_use_clearance_verified": false
+  },
+  "public_reference": {
+    "assessment": "contemporaneous_third_party_reference_to_candidate_archive",
+    "dataset": "andrewmvd/sp-500-stocks",
+    "dataset_reference_utc": "2022-12-28T19:52:20+00:00",
+    "publisher_reference": "https://www.reddit.com/r/literaciafinanceira/comments/zxgun1/comment/j20j44y/",
+    "archive_response_sha256": "f1c969b7e292759cdd26110db618140cbf4ed95f70e0778594ced61ca7d7791f",
+    "reported_version": null,
+    "original_publication_of_exact_archive_verified": false,
+    "research_cutoff_utc": "2022-12-28T23:23:50Z",
+    "source_use_cleared": false,
+    "market_rows_downloaded": 0
+  },
+  "historical_market_replay_completed": false
+}

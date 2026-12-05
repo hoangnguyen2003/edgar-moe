@@ -926,6 +926,16 @@ volume. Version 313's catalog timestamp falls after the research cutoff.
 The original public release, complete CSV contents, source-use permission
 and comparability with IEX remain unverified.
 
+The verified version 312 object has `Date`, `Symbol`, `Adj Close`, `Close`,
+`High`, `Low`, `Open`, and `Volume` as its stock CSV fields. The header check
+decoded through the first newline and retained zero market rows. A separately
+archived public comment linked to the dataset at **19:52:20 UTC on December 28**,
+before the cutoff. The link identifies the dataset without a version. A replay
+still requires the exact release and field semantics, source-use clearance,
+and a join to dated security identifiers and listing venues.
+[Dated public reference](https://www.reddit.com/r/literaciafinanceira/comments/zxgun1/comment/j20j44y/) ·
+[Header and publication reference receipt](../ops/issue292/kaggle-v312-header-and-reference-20261205.json)
+
 ## Consolidated tape archive coverage, November 30, 2026
 
 The public CTA closing-summary index lists files for all **248 NYSE
