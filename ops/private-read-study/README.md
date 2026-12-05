@@ -534,6 +534,13 @@ in-flight grace before reading artifacts. Earlier observations exit before
 reading the claim store. The scheduled and manual finalization paths remain
 available if the final observation fails or its completion event is late.
 
+At closeout, the report also pins one immutable snapshot of the claim branch
+and checks the Git blob for every retained signed receipt. The report records
+the ledger commit, matched receipt count, and any unverified slots. Missing
+or mismatched claims, or an unavailable ledger, leave the report incomplete.
+The finalizer still retains the available measurements before handing off
+to shutdown.
+
 `VERIFY_ACTIVE` reads the active Worker version with the existing scoped
 token and reports whether it exposes a scheduled handler and the expected
 bindings. It prints booleans only for the bindings and makes no deployment

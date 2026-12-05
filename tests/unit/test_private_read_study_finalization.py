@@ -773,6 +773,104 @@ def test_elapsed_window_builds_redacted_readable_report_and_references(tmp_path,
     assert validate_redacted_artifacts(output) == []
 
 
+@pytest.mark.parametrize(
+    ("scenario", "status", "claim_status", "verified"),
+    [
+        ("matched", "coverage_complete", "verified", 168),
+        ("wrong_run", "incomplete", "mismatch", 167),
+        ("truncated", "incomplete", "unavailable", 0),
+    ],
+)
+def test_signed_closeout_checks_original_slot_claims(
+    tmp_path, monkeypatch, scenario, status, claim_status, verified
+):
+    start = START.replace(minute=0)
+    end = start + timedelta(days=7)
+
+    class FrozenDatetime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return end + timedelta(minutes=6)
+
+    env = environment() | {
+        "STUDY_STARTS_AT": start.isoformat(),
+        "STUDY_EXPIRES_AT": end.isoformat(),
+        "STUDY_DELIVERY_MODE": "cloudflare",
+    }
+    records, entries = [], []
+    for slot in range(168):
+        observation = record(slot)
+        scheduled = start + timedelta(hours=slot, minutes=17)
+        stamp = scheduled.strftime(final.FORMAT)
+        observation["run"]["event"] = "workflow_dispatch"
+        observation["receipt"]["scheduled_at"] = stamp
+        observation["receipt"]["observed_at"] = (scheduled + timedelta(seconds=5)).isoformat()
+        records.append(observation)
+        claim_key = final.observation_message(start, end, "a" * 64, "b" * 64, stamp)
+        claim_run = 9999 if scenario == "wrong_run" and slot == 167 else observation["run"]["id"]
+        payload = json.dumps({"run_id": claim_run, "scheduled_at": stamp}).encode()
+        git_blob = f"blob {len(payload)}\0".encode() + payload
+        entries.append(
+            {
+                "path": hashlib.sha256(claim_key).hexdigest() + ".json",
+                "sha": hashlib.sha1(git_blob, usedforsecurity=False).hexdigest(),
+                "type": "blob",
+                "mode": "100644",
+                "size": len(payload),
+            }
+        )
+
+    commit, tree, ledger = "a" * 40, "b" * 40, "c" * 40
+    endpoints = {
+        f"ref/{final.CLAIM_REF.removeprefix('refs/')}": {
+            "ref": final.CLAIM_REF,
+            "object": {"sha": commit, "type": "commit"},
+        },
+        f"commits/{commit}": {"sha": commit, "tree": {"sha": tree}},
+        f"trees/{tree}": {
+            "sha": tree,
+            "truncated": False,
+            "tree": [{"path": final.CLAIM_DIRECTORY, "type": "tree", "sha": ledger}],
+        },
+        f"trees/{ledger}": {
+            "sha": ledger,
+            "truncated": scenario == "truncated",
+            "tree": entries,
+        },
+    }
+    calls = []
+
+    def fetch(command, endpoint):
+        prefix = f"repos/{final.REPOSITORY}/git/"
+        assert command == "api" and endpoint.startswith(prefix)
+        path = endpoint.removeprefix(prefix)
+        calls.append(path)
+        return json.dumps(endpoints[path]).encode()
+
+    for key, value in env.items():
+        monkeypatch.setenv(key, value)
+    output = tmp_path / "packet"
+    action_outputs = tmp_path / "action_outputs"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(action_outputs))
+    monkeypatch.setattr(sys, "argv", ["finalizer", "--output-dir", str(output)])
+    monkeypatch.setattr(final, "datetime", FrozenDatetime)
+    monkeypatch.setattr(final, "collect", lambda *a: (records, []))
+    monkeypatch.setattr(final, "gh", fetch)
+
+    assert final.main() == 0
+    assert calls == list(endpoints)
+    assert action_outputs.read_text().splitlines()[0] == "finished=true"
+    report = json.loads((output / "summary.json").read_bytes())
+    assert report["observed_pairs"] == 168 and report["status"] == status
+    claims = report["slot_claim_verification"]
+    assert claims["verified_receipts"] == verified and claims["status"] == claim_status
+    assert claims["unverified_slots"] == list(range(verified, 168))
+    assert (
+        f"The claim ledger verified {verified} signed receipts"
+        in (output / "summary.md").read_text()
+    )
+
+
 def test_replacement_window_uses_the_bound_setup_and_query_plans():
     folder = final.SETUP_EVIDENCE / "restart-20261115"
     target = json.loads((folder / "observer-target.json").read_bytes())

@@ -32,6 +32,8 @@ if __name__ == "__main__" and not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from scripts.admit_study_observation import (  # noqa: E402
+    CLAIM_DIRECTORY,
+    CLAIM_REF,
     HOUR,
     SLOT_MINUTE,
     AdmissionError,
@@ -196,6 +198,79 @@ def archive_files(raw: bytes) -> dict[str, bytes]:
     ):
         raise Refusal("artifact_digest_refused")
     return files
+
+
+def verify_slot_claims(report: dict[str, Any], start: datetime, end: datetime) -> dict[str, Any]:
+    """Match each retained signed run to a claim in one immutable Git tree."""
+    runs = report["observation_runs"]
+
+    def api(path: str) -> Any:
+        return json.loads(gh("api", f"repos/{REPOSITORY}/git/{path}"))
+
+    try:
+        ref = api(f"ref/{CLAIM_REF.removeprefix('refs/')}")
+        commit = ref["object"]["sha"]
+        if (
+            ref["ref"] != CLAIM_REF
+            or ref["object"]["type"] != "commit"
+            or not re.fullmatch(r"[a-f0-9]{40}", commit)
+        ):
+            raise Refusal("claim_ledger_ref_refused")
+        commit_data = api(f"commits/{commit}")
+        tree_sha = commit_data["tree"]["sha"]
+        if commit_data["sha"] != commit or not re.fullmatch(r"[a-f0-9]{40}", tree_sha):
+            raise Refusal("claim_ledger_commit_refused")
+        tree = api(f"trees/{tree_sha}")
+        (directory,) = [entry for entry in tree["tree"] if entry["path"] == CLAIM_DIRECTORY]
+        ledger_sha = directory["sha"]
+        if (
+            tree["sha"] != tree_sha
+            or tree["truncated"] is not False
+            or directory["type"] != "tree"
+            or not re.fullmatch(r"[a-f0-9]{40}", ledger_sha)
+        ):
+            raise Refusal("claim_ledger_tree_refused")
+        ledger = api(f"trees/{ledger_sha}")
+        entries = {entry["path"]: entry for entry in ledger["tree"]}
+        if (
+            ledger["sha"] != ledger_sha
+            or ledger["truncated"] is not False
+            or len(entries) != len(ledger["tree"])
+        ):
+            raise Refusal("claim_ledger_inventory_refused")
+    except (KeyError, OSError, TypeError, ValueError, subprocess.TimeoutExpired):
+        return {
+            "status": "unavailable",
+            "verified_receipts": 0,
+            "unverified_slots": sorted({run["hourly_slot"] for run in runs}),
+        }
+
+    unverified = []
+    for run in runs:
+        slot = run["hourly_slot"]
+        scheduled = (start + slot * HOUR + timedelta(minutes=SLOT_MINUTE)).strftime(FORMAT)
+        message = observation_message(
+            start, end, report["policy_sha256"], report["host_sha256"], scheduled
+        )
+        filename = hashlib.sha256(message).hexdigest() + ".json"
+        # Match the exact JSON bytes written by admission, including the key order.
+        payload = json.dumps({"run_id": run["id"], "scheduled_at": scheduled}).encode()
+        blob = hashlib.sha1(f"blob {len(payload)}\0".encode() + payload, usedforsecurity=False)
+        entry = entries.get(filename, {})
+        if (entry.get("type"), entry.get("mode"), entry.get("sha"), entry.get("size")) != (
+            "blob",
+            "100644",
+            blob.hexdigest(),
+            len(payload),
+        ):
+            unverified.append(slot)
+    return {
+        "status": "mismatch" if unverified else "verified",
+        "ledger_commit": commit,
+        "ledger_tree": ledger_sha,
+        "verified_receipts": len(runs) - len(unverified),
+        "unverified_slots": sorted(set(unverified)),
+    }
 
 
 def bound_setup_references(
@@ -517,6 +592,14 @@ def markdown(report: dict[str, Any]) -> str:
         f"Platform trace statuses: {report['platform_trace_status_counts']}; degraded pairs: {report['degraded_observation_pairs']}; workflow conclusions: {report['workflow_conclusion_counts']}. These are separate from HTTP/contract errors.",
         f"Missing slots: {report['missing_slots']}. Duplicate slots: {report['duplicate_slots']}.",
         setup_text,
+    ]
+    if claims := report.get("slot_claim_verification"):
+        lines.append(
+            f"The claim ledger verified {claims['verified_receipts']} signed receipts. "
+            f"Verification status is **{claims['status']}**. "
+            f"Unverified slots: {claims['unverified_slots']}."
+        )
+    lines += [
         "The JSON maps each observation run ID to its hourly slot and collector revision. The corresponding receipt is under that run ID in the evidence packet.",
         "",
         "Successful hosted HTTP latency (milliseconds, nearest-rank; each row retains its own sample count):",
@@ -776,6 +859,11 @@ def main() -> int:
         report["runs_without_valid_observation"] = missing
         if missing:
             report["status"] = "incomplete"
+        if env.get("STUDY_DELIVERY_MODE") == "cloudflare":
+            claims = verify_slot_claims(report, start, end)
+            report["slot_claim_verification"] = claims
+            if claims["status"] != "verified":
+                report["status"] = "incomplete"
         references = args.output_dir / "references"
         references.mkdir(mode=0o700)
         report["window_setup_evidence"], matched = bound_setup_references(report)
