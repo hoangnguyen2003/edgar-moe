@@ -1,0 +1,94 @@
+{
+  "complete_listing_intervals_verified": false,
+  "fixed_cohort_count": 503,
+  "input_sha256": {
+    "august_mapper": "41029c7dc719230ccb0dcf51934fa9538eca711eced42ba282ebdbd7d4000609",
+    "december_mapper": "56ea3ffe1ed505d61096b269bb53c0eab2666c7382c1cabddea4b17f9f19c061",
+    "frozen_identity": "7692b4289ea13e15b738380e1bfb933a20d076cad2238ff6920258cb26efdd99",
+    "reference_text": "44e044c48e19de8bede5eb2c089dbe4f5965e5f9c860654ae1c2826116eafa79"
+  },
+  "issuer_filing_crosscheck": [
+    {
+      "count": 151,
+      "filing_venue": "Nasdaq",
+      "text_code": "E"
+    },
+    {
+      "count": 340,
+      "filing_venue": "NYSE",
+      "text_code": "N"
+    },
+    {
+      "count": 11,
+      "filing_venue": "not_stated",
+      "text_code": "N"
+    },
+    {
+      "count": 1,
+      "filing_venue": "CBOE",
+      "text_code": "S"
+    }
+  ],
+  "mapper_matrix": {
+    "august": {
+      "codes_and_mapper_venues": [
+        {
+          "count": 151,
+          "mapper_venue": "Nasdaq",
+          "text_code": "E"
+        },
+        {
+          "count": 351,
+          "mapper_venue": "NYSE",
+          "text_code": "N"
+        },
+        {
+          "count": 1,
+          "mapper_venue": "CBOE",
+          "text_code": "S"
+        }
+      ],
+      "matched_pairs": 503,
+      "missing_mapper_rows": 0
+    },
+    "december": {
+      "codes_and_mapper_venues": [
+        {
+          "count": 151,
+          "mapper_venue": "Nasdaq",
+          "text_code": "E"
+        },
+        {
+          "count": 351,
+          "mapper_venue": "NYSE",
+          "text_code": "N"
+        },
+        {
+          "count": 1,
+          "mapper_venue": "CBOE",
+          "text_code": "S"
+        }
+      ],
+      "matched_pairs": 503,
+      "missing_mapper_rows": 0
+    }
+  },
+  "official_code_definition_verified": false,
+  "pre_cutoff_text_file_timestamp_verified": false,
+  "price_or_volume_values_processed": 0,
+  "reference_additions": 1,
+  "reference_matches": 503,
+  "reference_unmarked": 502,
+  "schema_version": 1,
+  "scope": "retrospective_sec_13f_text_code_corroboration_only",
+  "source_mapper_commit": {
+    "august": "2d7c25dc17ad78d171e41c5c50b032239317bf47",
+    "december": "abfbca8f4b28ef779d068c97802970020cb82408"
+  },
+  "status_marker_byte_range_one_based": [
+    68,
+    70
+  ],
+  "text_terminal_code_field": 80,
+  "verified_on_utc": "2026-12-05"
+}

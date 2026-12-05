@@ -496,6 +496,25 @@ still require verification.
 [Archive availability](https://archive.org/wayback/available?url=https%3A%2F%2Fwww.sec.gov%2Ffiles%2Finvestment%2F13flist2022q3.pdf&timestamp=20221125120000) ·
 [Capture receipt](../ops/issue292/sec-13f-q3-publication-20261205.json)
 
+An offline join cross-checked the third-quarter text file's final record
+character against two independently dated SEC CIK Mapper snapshots from
+August 18 and December 28. The same code-to-venue pairs match all **503**
+cohort identifiers in both snapshots. `N` agrees with 351 NYSE rows, `E`
+with 151 Nasdaq rows and `S` with one Cboe row. For 492 of these identifiers,
+the retained issuer filing anchors also name a matching exchange. The
+remaining 11 filing anchors omit the exchange. The December mapper was
+published before Evergy's market-open transfer to Nasdaq.
+
+The cross-check establishes agreement at these observations. The official
+definition of the text field and the exact text file's publication before
+the cutoff remain unverified. The SEC's FAQ dates routine text publication
+to the fourth quarter of 2025. The archived PDF timestamp applies to the
+PDF URL. Complete listing intervals and market bars still require separate
+evidence.
+[SEC text publication FAQ](https://www.sec.gov/rules-regulations/staff-guidance/frequently-asked-questions-about-form-13f) ·
+[Mapper publication evidence](../ops/issue292/lookback-endpoint-mapping-20261202.json) ·
+[Text venue cross-check](../ops/issue292/sec-13f-text-venue-crosscheck-20261205.json)
+
 Internet Archive metadata identifies an October 7 Nasdaq-listed symbol
 directory capture. Replay returned HTTP 429. The nearest reported Nasdaq-listed,
 other-listed and Nasdaq-traded captures to the research cutoff are on December
