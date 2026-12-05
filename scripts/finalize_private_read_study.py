@@ -54,6 +54,9 @@ BASELINE = (
 ORIGINAL_BENCHMARK = ROOT / "reports/forward_read_path_benchmark.json"
 SETUP_EVIDENCE = ROOT / "ops/private-read-study/evidence"
 ROUTES = ("status", "forecasts", "ticker-filter", "performance")
+# Match the observation job timeout and the accepted server timing header.
+MAX_HTTP_ELAPSED_US = 5 * 60 * 1_000_000
+MAX_ORIGIN_TIMING_US = 20_000_000
 ORIGIN_TIMINGS = (
     "preparation_us",
     "observer_connect_us",
@@ -426,10 +429,14 @@ def _validate_observation(
         if sample["status"] == "passed":
             if (
                 type(sample.get("http_elapsed_us")) is not int
-                or sample["http_elapsed_us"] < 0
+                or not 0 <= sample["http_elapsed_us"] <= MAX_HTTP_ELAPSED_US
                 or not isinstance(timings, dict)
                 or not set(ORIGIN_TIMINGS) <= timings.keys()
-                or any(type(v) is not int or v < 0 for k, v in timings.items() if k != "process")
+                or any(
+                    type(v) is not int or not 0 <= v <= MAX_ORIGIN_TIMING_US
+                    for k, v in timings.items()
+                    if k != "process"
+                )
             ):
                 raise Refusal("numeric_timing_refused")
         elif not isinstance(sample.get("reason", "unclassified"), str):

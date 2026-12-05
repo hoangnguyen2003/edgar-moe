@@ -356,6 +356,7 @@ def test_collector_uses_first_attempt_status_and_artifact(tmp_path, monkeypatch,
         "invalid_json",
         "invalid_shape",
         "missing_timing",
+        "oversized_timing",
         "invalid_sample",
         "wrong_policy",
         "missing_receipt",
@@ -383,6 +384,8 @@ def test_collector_keeps_valid_receipts_when_one_archive_is_unusable(tmp_path, m
     damaged_receipt = damaged["receipt"]
     if damage == "missing_timing":
         del damaged_receipt["samples"][1]["origin_timing"]["snapshot_us"]
+    elif damage == "oversized_timing":
+        damaged_receipt["samples"][1]["http_elapsed_us"] = 10**400
     elif damage == "invalid_sample":
         damaged_receipt["samples"][1] = None
     elif damage == "wrong_policy":
@@ -396,6 +399,7 @@ def test_collector_keeps_valid_receipts_when_one_archive_is_unusable(tmp_path, m
         "invalid_json": receipt_archive("observation.json", b"{} private-error"),
         "invalid_shape": receipt_archive("observation.json", b"[]"),
         "missing_timing": invalid_observation,
+        "oversized_timing": invalid_observation,
         "invalid_sample": invalid_observation,
         "wrong_policy": invalid_observation,
         "missing_receipt": receipt_archive("neon-before.json", b"{}"),
