@@ -395,6 +395,10 @@ WHERE date >= '2022-12-26 00:00:00' AND date <= '2022-12-28 23:23:50'
 LIMIT 12;
 SELECT * FROM symbol AS OF '0cl0kenipoa5uapcenohfi6rc9q3r5bj' LIMIT 0;
 SELECT * FROM ohlcv AS OF '0cl0kenipoa5uapcenohfi6rc9q3r5bj' LIMIT 0;
+SELECT COUNT(*) AS ticker_count FROM ohlcv AS OF '0cl0kenipoa5uapcenohfi6rc9q3r5bj'
+WHERE date = '2022-12-27';
+SELECT date FROM ohlcv AS OF '0cl0kenipoa5uapcenohfi6rc9q3r5bj'
+WHERE date = '2022-12-28' LIMIT 1;
 ```
 
 The current repository includes a CC BY-SA 4.0 license. The publisher's
@@ -404,6 +408,15 @@ describes the underlying facts as public domain. A query for `LICENSE.md` and
 provenance and permission for private retention and replay still need review
 before an export can enter the historical screen.
 [Publisher description](https://www.dolthub.com/api/v2/databases/post-no-preference/stocks)
+
+On December 5, 2026, indexed metadata queries against the same pinned
+revision counted **9,578 ticker keys for December 27, 2022** and found
+**zero rows for December 28**. The primary key is `(date, act_symbol)`.
+The count covers the archive's entire December 27 session. Coverage of the
+503-security cohort, share-class continuity and the original availability
+of these bytes still require verification. The queries retrieved only dates,
+counts and column definitions.
+[DoltHub SQL endpoint](https://www.dolthub.com/docs/products/dolthub/api/v1alpha1/sql/)
 
 ## SEC settlement identity cross-check, November 27, 2026
 
@@ -1065,3 +1078,13 @@ its exact archived release, and a fresh screen-to-dataset binding. The
 consolidated measure also differs from the retained IEX-only screen.
 Authorized 2022 archive access within the project budget remains unverified.
 [Databento summary specification](https://databento.com/docs/datasets/equs-summary#end-of-day-summary)
+
+Databento's separate raw CTA and UTP packet-capture archive starts on
+**April 24, 2024**, after the 2022 lookback. Databento lists a minimum
+price of $1,400 per month for each archive. Its normalized Equities Summary
+was introduced in January 2025, and preliminary close statistics were added
+to that product in August 2025. Those product dates leave the historical
+coverage and exact release of any backfilled NLS+ statistics unverified.
+[Raw capture announcement](https://databento.com/blog/cta-utp-sip-pcaps) ·
+[Equities Summary launch](https://databento.com/blog/introducing-databento-us-equities) ·
+[Preliminary-summary release notes](https://databento.com/docs/release-notes/release-notes-data#2025-08-26)
