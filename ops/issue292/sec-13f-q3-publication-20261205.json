@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "verified_on_utc": "2026-12-05",
+  "source_url": "https://www.sec.gov/files/investment/13flist2022q3.pdf",
+  "scope": "sec_13f_q3_pdf_pre_cutoff_archive_url_corroboration",
+  "cutoff_utc": "2022-12-28T23:23:50Z",
+  "archive_query_timestamp": "2022-11-25T12:00:00Z",
+  "archive_capture_timestamp": "2022-11-16T10:45:44Z",
+  "archive_capture_status": 200,
+  "availability_response_sha256": "b48711701c42a2b9435b4b64a44bdd69c3c1f34a1ece0804754f9bc4af416cc9",
+  "archive_replay_http_status": 429,
+  "archive_digest_index_http_status": 429,
+  "retained_sec_pdf_sha256": "43f574525527f90481abc8572d315a45610415ebd725e2303f2374a7a67bb1f1",
+  "archive_payload_matches_retained_pdf_verified": false,
+  "exact_original_release_time_verified": false,
+  "historical_market_replay_completed": false,
+  "security_identifiers_published": false
+}

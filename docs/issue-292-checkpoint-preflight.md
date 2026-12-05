@@ -483,9 +483,18 @@ January 6, 2023 run date, after the research cutoff.
 [Aggregate receipt](../ops/issue292/sec-13f-directory-corroboration-20261203.json)
 
 The SEC list corroborates reportable-security identities at a reference date.
-It supplies neither primary-exchange intervals nor daily closes and volumes.
-Independent evidence of the PDF's original release time remains unavailable.
+Primary-exchange intervals, daily closes and volumes require separate sources.
 The comparison retained source files privately and publishes only counts and hashes.
+
+On December 5, 2026, the Internet Archive's availability API reported a
+successful capture of the SEC PDF URL at **10:45:44 UTC on November 16, 2022**.
+That is before the research cutoff. Archived replay and the digest index
+returned HTTP 429, so the captured bytes remain unverified against the retained
+PDF. The capture time establishes availability of the URL by November 16.
+The exact original release time and the provenance of the retained bytes
+still require verification.
+[Archive availability](https://archive.org/wayback/available?url=https%3A%2F%2Fwww.sec.gov%2Ffiles%2Finvestment%2F13flist2022q3.pdf&timestamp=20221125120000) ·
+[Capture receipt](../ops/issue292/sec-13f-q3-publication-20261205.json)
 
 Internet Archive metadata identifies an October 7 Nasdaq-listed symbol
 directory capture. Replay returned HTTP 429. The nearest reported Nasdaq-listed,
