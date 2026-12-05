@@ -22,6 +22,7 @@ DOMAIN = "edgar-moe/private-study-observation/v1"
 REPOSITORY = "hoangnguyen2003/edgar-moe"
 CLAIM_BRANCH = "ops/study-observation-claims"
 CLAIM_REF = f"refs/heads/{CLAIM_BRANCH}"
+CLAIM_DIRECTORY = "study-observation-claims"
 HOUR = timedelta(hours=1)
 SLOT_MINUTE = 17
 
@@ -134,7 +135,7 @@ def github_request(
 
 
 def claim_contents(claim: str) -> str:
-    return f"contents/study-observation-claims/{claim}.json"
+    return f"contents/{CLAIM_DIRECTORY}/{claim}.json"
 
 
 def read_claim(env: dict[str, str], claim: str) -> bytes:
