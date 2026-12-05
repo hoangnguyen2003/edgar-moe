@@ -279,7 +279,7 @@ relative to that absolute start; no missing slot is replayed. A manually
 triggered setup verification run must be marked and excluded from scheduled
 measurement totals, with its run ID retained.
 
-## Active free study and automatic report
+## November 6 study setup
 
 The corrected preview passed all four real routes, including the original
 performance uncertainty work (about 6.0 seconds of measured preparation and
@@ -288,19 +288,23 @@ Actions pair and its provider/database metadata passed. See the
 [redacted activation packet](evidence/activated-study-20261106/).
 The manual verification run `42186545986` is excluded from scheduled totals.
 
-The active policy is **2026-11-06 08:15 UTC through 2026-11-13 08:15 UTC**
-(**15:15 Vietnam time** on those dates). The existing observer targets 168 hourly
-pairs / 336 reads, rotating the four routes. GitHub scheduling can be late or
-miss a slot; actual counts and errors take precedence over this model.
+That policy ran from **2026-11-06 08:15 UTC through 2026-11-13 08:15 UTC**.
+Its GitHub-scheduled observer targeted 168 hourly pairs and 336 reads, rotating
+the four routes. See the [November 13 result](#november-13-final-result) for
+the observed counts.
+
+## Automatic report and shutdown
 
 `finalize-private-read-study.yml` checks the absolute end without contacting the
 application, Postgres or either hosting provider. After the window and a
 five-minute in-flight grace, it uses a read-only Actions credential to collect
-**scheduled, main-branch, attempt-one** artifacts from this repository. It
-retrieves original attempt metadata if a run has been rerun. It validates ZIP
-paths and each receipt hash, excludes manual setup runs, retains
-failed/missing/duplicate hours, and separates collector commit, route, pair
-phase, cache, provider startup, database-pair state and process cohorts.
+main-branch, first-attempt artifacts from the configured window.
+For Cloudflare delivery it selects signed `workflow_dispatch` observations
+and reconciles their claims against one pinned ledger commit. For the earlier
+GitHub delivery it selects `schedule` runs. It retrieves original attempt
+metadata after reruns, validates ZIP paths and receipt hashes, and separates
+collector commit, route, pair phase, cache, provider startup, database-pair
+state and process cohorts. Manual setup runs contribute zero measurements.
 
 The final packet contains Markdown and JSON p50/p95/p99 summaries, per-cohort
 HTTP/contract error counts and rates, and the original receipts. The local
@@ -319,12 +323,30 @@ host hash, and its `SHA256SUMS` verifies both that receipt and `plans.json`.
 The plans must carry the same policy and verify SELECT-only setup with zero
 measurement samples. A missing, ambiguous or invalid match leaves timing
 collection available with the setup evidence status recorded in the report.
-The packet is redaction-checked and retained for 90 days.
-Only after successful packet upload does a separate job disable these two study
-workflows. It cannot affect #156 and receives no provider or database secret.
-The app's absolute window and reader password expiry independently stop reads.
-Failures that stop collection retain their receipts. The final report records
-incomplete coverage without backfilling it.
+The packet is redaction-checked and retained for 90 days. For the November 29
+window, the earliest closeout is **December 6 at 20:05 UTC**. The completion of
+the final signed observation can queue the finalizer. Scheduled and manual
+finalization remain available after the grace period if that trigger fails.
+
+1. Open the [finalizer runs](https://github.com/hoangnguyen2003/edgar-moe/actions/workflows/finalize-private-read-study.yml)
+   and locate the run with an uploaded `private-read-study-final-<run-id>`
+   artifact. Successful pre-expiry runs can finish without producing a report.
+2. Verify `SHA256SUMS` for the JSON files and review `summary.json`. Match the
+   November 29 and December 6 window, check the receipt count against 168
+   signed pairs and 336 modeled reads, review missing and duplicate slots,
+   and confirm `slot_claim_verification.status` is `verified` and
+   `window_setup_evidence.status` is `matched`. Review the actual latency,
+   error and startup cohorts and the attached SELECT-only plans before
+   deciding whether the issue can close.
+3. Verify that the **Remove Cron only for the retained study window** step
+   reported `cron_active: false` and that both
+   `observe-private-read-study.yml` and `finalize-private-read-study.yml`
+   are disabled. The Cloudflare stop runs only after the report is retained,
+   and the GitHub shutdown runs after the Cloudflare stop succeeds. The app's
+   absolute window and reader credential expiry independently stop reads.
+
+The report preserves incomplete coverage and separately records observation
+failures. Shutdown still runs after an incomplete report is retained.
 
 This automation neither asserts acceptance nor closes the issue prematurely.
 Coverage and metadata quality require review after seven real days; no alert
@@ -485,11 +507,10 @@ integration that verifies the signed dispatch before acquiring the claim.
 
 #### Seven-day observer intake
 
-The observer and finalizer support a separate, dormant
-`ISSUE290_STUDY_DELIVERY_MODE=cloudflare` path. Enable it only with a dedicated
-measurement sender, a fresh UTC-hour-aligned 168-hour policy, a protected
-fixture deployment and a credentials review. The one-day delivery Worker
-currently signs only preflight receipts.
+The November 29 study uses `ISSUE290_STUDY_DELIVERY_MODE=cloudflare`. Each
+activation binds a dedicated measurement sender, a fresh UTC-hour-aligned
+168-hour policy, a protected fixture deployment and reviewed credentials.
+The one-day delivery Worker signs preflight receipts.
 
 The [measurement Worker](../scheduler/study-observation-worker.mjs) dispatches
 `observe-private-read-study.yml` on main with `scheduled_at` and `signature`.
