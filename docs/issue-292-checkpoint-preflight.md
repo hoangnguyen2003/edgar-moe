@@ -412,11 +412,42 @@ before an export can enter the historical screen.
 On December 5, 2026, indexed metadata queries against the same pinned
 revision counted **9,578 ticker keys for December 27, 2022** and found
 **zero rows for December 28**. The primary key is `(date, act_symbol)`.
-The count covers the archive's entire December 27 session. Coverage of the
-503-security cohort, share-class continuity and the original availability
-of these bytes still require verification. The queries retrieved only dates,
-counts and column definitions.
+The count covers the archive's entire December 27 session. The queries
+retrieved only dates, counts and column definitions.
 [DoltHub SQL endpoint](https://www.dolthub.com/docs/products/dolthub/api/v1alpha1/sql/)
+
+### Fixed cohort coverage across the lookback
+
+An audit of that same revision found **41,745 of 41,749 expected ticker and
+session keys** across the 503 candidates and 83 NYSE sessions from August 30
+through December 27. The table's binary collation and unique `(date, act_symbol)`
+key make the exact ticker counts comparable across dates. The audit used `NLOK`
+before the verified November 8 rename and `GEN` from that date. The other 502
+tickers appear on all 83 sessions. The renamed security appears on 79 sessions,
+with both spellings absent from November 8 through 11. The FINRA daily files
+list `GEN` on all four dates and corroborate the ticker's presence only.
+[SEC ticker change](../ops/issue292/sec-ticker-boundaries-20261201.json) ·
+[FINRA daily file catalog](https://www.finra.org/finra-data/browse-catalog/short-sale-volume-data/daily-short-sale-volume-files)
+
+The offline audit checks the 53 saved count responses against the fixed roster,
+session calendar, and exact queries. The SHA-256 of the sorted session counts is
+`71745acae479f454bbb8a1e829b47f10598dbe16077c0628c7d40d6984ffba55`.
+Each hashed line is an ISO date, one space, the decimal count and a line feed.
+The count measures ticker presence. Prices and volumes require separate validation.
+The separate synthetic replay admits 83 prior sessions and records the
+December 28 bar as missing when the input release is after the regular close
+and within the cutoff. A bar whose release is after the cutoff is rejected.
+
+An October 2022 GitHub reference independently corroborates the public
+repository URL. The December 2022 Common Crawl index
+contains 310 DoltHub captures from November 29 through December 7, with no
+match for the archive URL or revision. The crawl covers only its recorded
+dates. The candidate still needs evidence of when the exact revision was
+available, permission to retain and replay the underlying bars, and dated
+share-class listing intervals. Those inputs are prerequisites for running the
+historical screen and binding its result to a checkpoint and processed dataset.
+[October 2022 reference](https://github.com/dolthub/dolt/issues/4653) ·
+[Common Crawl index](https://index.commoncrawl.org/)
 
 ## SEC settlement identity cross-check, November 27, 2026
 
