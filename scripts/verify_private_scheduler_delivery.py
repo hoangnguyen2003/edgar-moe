@@ -28,6 +28,7 @@ from private_scheduler_scope import (
     WORKFLOW,
     admit,
     read_scope,
+    require_forecast_release,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -289,6 +290,7 @@ def main() -> int:
                 or os.environ.get("GITHUB_RUN_ATTEMPT") != "1"
             ):
                 raise ValueError("delivery_consumer_context_refused")
+            require_forecast_release(ROOT)
             report = require_probe(now)
         print(json.dumps(report, sort_keys=True))
         return 0

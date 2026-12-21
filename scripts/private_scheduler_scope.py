@@ -10,13 +10,14 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-SCOPE_SHA256 = "43ee2f95bb9b4feb68e311957a4e70b2d0e9bb8c630317903066a64eac56024e"
-SCOPE_ID = "issue156-20261114"
-SCOPE_PATH = "ops/issue156/private-scheduler-scope-20261114.json"
+SCOPE_SHA256 = "98429ff9b70258302d759e2a7e2f5a60ff68884cc973fc9f9b52dde3ba066c90"
+SCOPE_ID = "issue156-20261221"
+SCOPE_PATH = "ops/issue156/private-scheduler-scope-20261221.json"
 WORKFLOW = "forward-private-scheduler.yml"
 CRON = "17 7 * * TUE-SAT"
-DATES = ("2026-11-18", "2026-11-19", "2026-11-20")
-PROBE_DATE = "2026-11-17"
+DATES = ("2027-01-06", "2027-01-07", "2027-01-08")
+PROBE_DATE = "2027-01-05"
+FORECAST_RELEASE_PATH = "ops/issue156/private-forecast-release.sha256"
 
 
 def message(scheduled_at: str, mode: str = "forecast") -> bytes:
@@ -27,6 +28,13 @@ def admit_activation(now: datetime) -> None:
     deadline = datetime.fromisoformat(PROBE_DATE + "T07:17:00+00:00") - timedelta(hours=1)
     if now.utcoffset() is None or now >= deadline:
         raise ValueError("Fresh activation must precede the delivery slot by at least one hour")
+
+
+def require_forecast_release(root: Path) -> None:
+    """Keep provider processing held until this exact scope is released."""
+    path = root / FORECAST_RELEASE_PATH
+    if not path.is_file() or path.read_bytes() != f"{SCOPE_SHA256}\n".encode("ascii"):
+        raise ValueError("Private forecast source use is held for this scope")
 
 
 def admit(

@@ -258,6 +258,26 @@ def test_wrong_or_expired_artifact_stops_before_archive_download(change):
     assert len(calls) == 3
 
 
+def test_forecast_consumer_refuses_unreleased_scope_before_requesting_proof(
+    monkeypatch, tmp_path, capsys
+):
+    monkeypatch.setattr(delivery, "ROOT", tmp_path)
+    monkeypatch.setattr(sys, "argv", ["verify_private_scheduler_delivery.py", "--require"])
+    for key, value in context().items():
+        monkeypatch.setenv(key, value)
+
+    def require_probe(_now):
+        pytest.fail("An unreleased forecast must stop before querying Actions")
+
+    monkeypatch.setattr(delivery, "require_probe", require_probe)
+    assert delivery.main() == 1
+    assert json.loads(capsys.readouterr().out) == {
+        "status": "delivery_evidence_refused",
+        "provider_requests": 0,
+        "forecasts_invoked": 0,
+    }
+
+
 def test_workflow_separates_probe_credentials_and_places_delivery_gate_before_dependencies():
     doc = yaml.safe_load(Path(".github/workflows/forward-private-scheduler.yml").read_text())
     probe = doc["jobs"]["delivery-probe"]
