@@ -6,7 +6,7 @@ import importlib.util
 import json
 import sys
 import tomllib
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -21,7 +21,7 @@ scope = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(scope)
 
 
-def signed(stamp="2026-11-18T07:17:00.000Z", mode="forecast"):
+def signed(stamp=f"{scope.DATES[0]}T07:17:00.000Z", mode="forecast"):
     key = "12" * 32
     return key, {
         "device": "cpu",
@@ -33,7 +33,7 @@ def signed(stamp="2026-11-18T07:17:00.000Z", mode="forecast"):
 
 def test_signed_slot_requires_real_time_main_ref_and_expected_workflow_context():
     key, inputs = signed()
-    now = datetime(2026, 11, 18, 7, 18, tzinfo=UTC)
+    now = datetime.fromisoformat(scope.DATES[0] + "T07:18:00+00:00")
     assert (
         scope.admit(
             inputs, key=key, now=now, event="workflow_dispatch", ref="refs/heads/main"
@@ -55,10 +55,23 @@ def test_signed_slot_requires_real_time_main_ref_and_expected_workflow_context()
         } | changes
         with pytest.raises(ValueError):
             scope.admit(inputs, **kwargs)
-    for stamp in ("2026-11-08T07:17:00.000Z", "2026-11-18T07:18:00.000Z"):
+    for stamp in ("2026-11-08T07:17:00.000Z", f"{scope.DATES[0]}T07:18:00.000Z"):
         key, altered = signed(stamp)
         with pytest.raises(ValueError):
             scope.admit(altered, key=key, now=now, event="workflow_dispatch", ref="refs/heads/main")
+
+
+def test_provider_release_requires_the_exact_scope_digest(tmp_path):
+    release = tmp_path / scope.FORECAST_RELEASE_PATH
+    release.parent.mkdir(parents=True)
+    with pytest.raises(ValueError, match="source use is held"):
+        scope.require_forecast_release(tmp_path)
+    for value in ("", "a" * 64 + "\n", scope.SCOPE_SHA256 + " \n"):
+        release.write_text(value)
+        with pytest.raises(ValueError, match="source use is held"):
+            scope.require_forecast_release(tmp_path)
+    release.write_text(scope.SCOPE_SHA256 + "\n")
+    scope.require_forecast_release(tmp_path)
 
 
 def test_activation_must_finish_before_the_probe_and_does_not_extend_dates():
@@ -94,21 +107,31 @@ def test_node_worker_and_python_gate_interoperate_for_both_signed_modes():
     if shutil.which("node") is None:
         pytest.skip("Node is required for cross-runtime HMAC verification")
     code = """
-    import {privateInputs, CRON, DATES, PROBE_DATE} from './ops/scheduler/private-forward-scheduler.mjs';
+    import worker, {CRON, DATES, PROBE_DATE} from './ops/scheduler/private-forward-scheduler-20261221.mjs';
     const env = {GITHUB_TOKEN:'synthetic-token', GITHUB_REPOSITORY:'hoangnguyen2003/edgar-moe',
       GITHUB_WORKFLOW:'forward-private-scheduler.yml', GITHUB_REF:'main', GITHUB_DEVICE:'cpu',
       SCHEDULER_SIGNATURE_KEY:'12'.repeat(32)};
     const result=[];
-    for (const day of [PROBE_DATE, DATES[0]]) {
-      const event={cron:CRON, scheduledTime:Date.parse(`${day}T07:17:00.000Z`)};
-      result.push(await privateInputs(event,env,event.scheduledTime));
+    console.log=()=>{};
+    globalThis.fetch=async (_url,opts)=>{
+      if(opts.method==='GET') return Response.json({workflow_runs:[]});
+      result.push(JSON.parse(opts.body).inputs);
+      return new Response(null,{status:204});
+    };
+    for (const day of [PROBE_DATE, ...DATES]) {
+      const reported=Date.parse(`${day}T07:17:00.000Z`)+20000;
+      const event={cron:CRON,scheduledTime:reported};
+      Date.now=()=>reported+1;
+      let dispatched;
+      await worker.scheduled(event,env,{waitUntil(value){dispatched=value;}});
+      await dispatched;
     }
-    console.log(JSON.stringify(result));
+    process.stdout.write(JSON.stringify(result));
     """
     rows = json.loads(
         subprocess.check_output(["node", "--input-type=module", "-e", code], text=True)
     )
-    assert [row["mode"] for row in rows] == ["delivery_probe", "forecast"]
+    assert [row["mode"] for row in rows] == ["delivery_probe", "forecast", "forecast", "forecast"]
     for payload in rows:
         now = datetime.fromisoformat(payload["scheduled_at"].replace("Z", "+00:00"))
         assert (
@@ -140,7 +163,7 @@ def test_scope_binds_private_destinations_frozen_inputs_and_finite_limits(tmp_pa
 def test_private_workflow_has_no_github_cron_or_public_provider_cache_and_old_hold_remains():
     profile = tomllib.loads(Path("ops/scheduler/wrangler.private.toml.example").read_text())
     assert profile["triggers"]["crons"] == [scope.CRON]
-    assert profile["main"] == "private-forward-scheduler.mjs"
+    assert profile["main"] == "private-forward-scheduler-20261221.mjs"
     assert profile["workers_dev"] is profile["preview_urls"] is profile["logpush"] is False
     workflow = yaml.safe_load(Path(".github/workflows/forward-private-scheduler.yml").read_text())
     trigger = workflow.get("on", workflow.get(True))

@@ -220,7 +220,7 @@ def closeout_body(report: dict[str, Any]) -> str:
         )
     lines += [
         "",
-        "The Cloudflare weekday dialect is corrected to `17 7 * * TUE-SAT`, matching GitHub's original Tuesday–Saturday `17 7 * * 2-6`. Nominal UTC time, New York cutoff, source universe, lookback, frozen model and filing-coverage configuration are unchanged. Every qualifying run recorded nonzero forecasts with at least 90 minutes before entry, preserved existing rows, and retained its private evidence archive by hash.",
+        "The Cloudflare weekday dialect is corrected to `17 7 * * TUE-SAT`, matching GitHub's original Tuesday–Saturday `17 7 * * 2-6`. Nominal UTC time, New York cutoff, source universe, lookback, frozen model and filing-coverage configuration are unchanged. Every qualifying run recorded nonzero forecasts with at least 90 minutes before entry, preserved existing rows, and retained its private timing evidence by hash.",
         "",
         "This is bounded operational validation for the personal portfolio project, not a statistical scheduler SLO or a general source-use/publication clearance. The general production source hold and frozen/append-only evidence remain intact. The finite provider-date guard prevents further source-backed cycles outside this scope.",
         "",

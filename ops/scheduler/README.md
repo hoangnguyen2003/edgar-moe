@@ -477,3 +477,19 @@ This diagnostic does not replay the missing probe or bypass its prerequisite.
 Provider permission/dataset refusal and an empty event inventory cannot establish
 successful delivery. Live query compatibility remains unverified until the new
 workflow is run on merged main and its retained receipt is inspected.
+
+### Independent delivery probe for January 2027
+
+The [January scope](../issue156/private-scheduler-scope-20261221.json) schedules
+one source-free delivery probe at 07:17 UTC on January 5 and forecasts at
+07:17 UTC on January 6–8. `RESUME_PREPARE` checks and retains the existing signing
+key. `ACTIVATE` must finish by January 5 at 06:17 UTC. The delivery probe uses
+neither provider credentials nor private storage or a database.
+
+Leave `ops/issue156/private-forecast-release.sha256` absent during source-use
+review. Forecast admission rejects a missing or mismatched digest before
+installing dependencies or passing provider credentials. Once the review covers
+temporary inputs, disposal and the retained outputs, submit the scope file
+SHA-256 as a single line in that release file. Forecasts also require
+the genuine matching delivery receipt. Deployment and a successful probe alone
+leave the issue open pending three qualifying forecast receipts.

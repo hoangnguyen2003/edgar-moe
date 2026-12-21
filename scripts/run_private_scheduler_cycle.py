@@ -1,7 +1,8 @@
 """Finite owner-attested #156 operator path; the general source gate stays held.
 
-Provider payloads, model outputs and logs are retained in the existing private
-R2 store only. This command accepts only fresh signed Cloudflare Cron slots.
+Refreshed inputs and logs are temporary. The private forward workflow retains
+its forecast and settlement evidence. This command accepts only fresh signed
+Cloudflare Cron slots.
 """
 
 from __future__ import annotations
@@ -14,12 +15,19 @@ import os
 import shutil
 import subprocess
 import tarfile
+import tempfile
 import traceback
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from private_scheduler_scope import SCOPE_ID, SCOPE_SHA256, admit, read_scope
+from private_scheduler_scope import (
+    SCOPE_ID,
+    SCOPE_SHA256,
+    admit,
+    read_scope,
+    require_forecast_release,
+)
 from validate_frozen_runtime import validate_frozen_runtime
 from verify_private_forward_cycle import compare_snapshots, snapshot, target_fingerprints
 from verify_scheduler_runtime_targets import compare_targets
@@ -260,27 +268,9 @@ def run(root: Path, record: dict[str, Any], scheduled: datetime, output: Path) -
             return report  # No replay may add evidence objects or touch providers/DB.
     finally:
         database.dispose()
-    write_json(output / "result.json", report)
-    # Flush the private redirected log before it enters the durable archive.
-    import sys
-
-    sys.stdout.flush()
-    sys.stderr.flush()
-    # Archive all new evidence privately, excluding the separately retained seed
-    # and duplicated caches. Never upload provider payloads as Actions artifacts.
-    archive_path = output.parent / f"{output.name}.tar.gz"
-    with tarfile.open(archive_path, "x:gz") as archive:
-        for child in sorted(output.iterdir()):
-            if child.name not in {
-                "seed.tar.gz",
-                "filing-cache",
-                "embedding-cache",
-                "sec-http-cache",
-            }:
-                archive.add(child, arcname=child.name)
-    if archive_path.stat().st_size > MAX_ARCHIVE_BYTES:
-        raise ValueError("Private evidence archive exceeds the bounded storage allocation")
-    reference = store.put_file(archive_path, logical_name="private-scheduler-evidence.tar.gz")
+    # Bind the timing receipt without retaining the refreshed inputs or logs.
+    payload = json.dumps(report, sort_keys=True, allow_nan=False).encode()
+    reference = store.put_bytes(payload, logical_name="private-scheduler-timing.json")
     report["private_evidence_sha256"] = reference.sha256
     report["new_storage_upper_bound_bytes"] = store.bytes_reserved + 1024
     return report
@@ -289,6 +279,7 @@ def run(root: Path, record: dict[str, Any], scheduled: datetime, output: Path) -
 def main() -> int:
     root = Path(__file__).resolve().parents[1]
     record = read_scope(root)  # Before secrets, provider clients or database connections.
+    require_forecast_release(root)
     event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
     scheduled = admit(
         event.get("inputs", {}),
@@ -301,8 +292,6 @@ def main() -> int:
         raise ValueError("Replays/reruns need a new reviewed scope; this cycle is append-only")
     os.umask(0o077)
     os.chdir(root)
-    output = root / "data/private-scheduler" / os.environ["GITHUB_RUN_ID"]
-    output.mkdir(parents=True, exist_ok=False)
     destination = root / "data/artifacts/frozen-studies/research-2026-07-31-3553e7ad78dd"
     destination.mkdir(parents=True, exist_ok=True)
     for name in ("frozen-model.pt", "locked-test.json"):
@@ -311,11 +300,12 @@ def main() -> int:
             raise ValueError("Refusing to replace an existing frozen artifact")
         shutil.copyfile(root / "ops/frozen" / name, target)
     with (
-        (output / "private-runtime.log").open("x") as log,
+        tempfile.TemporaryDirectory(prefix="private-scheduler-") as workspace,
+        (Path(workspace) / "private-runtime.log").open("x") as log,
         contextlib.redirect_stdout(log),
         contextlib.redirect_stderr(log),
     ):
-        report = run(root, record, scheduled, output)
+        report = run(root, record, scheduled, Path(workspace))
     public = root / "reports/private-scheduler"
     public.mkdir(parents=True, exist_ok=False)
     write_json(public / "receipt.json", report)

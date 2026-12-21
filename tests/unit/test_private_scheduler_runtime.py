@@ -4,6 +4,7 @@ import hashlib
 import importlib.util
 import io
 import json
+import os
 import shutil
 import sys
 import tarfile
@@ -72,10 +73,9 @@ def test_real_recording_is_required_and_existing_rows_are_preserved(
             self.bucket = "private"
             self.client = SimpleNamespace(put_object=lambda **kw: calls.append(kw))
 
-        def put_file(self, path, **kwargs):
-            calls.append("private_archive")
-            assert path.is_file()
-            return SimpleNamespace(sha256="0" * 64)
+        def put_bytes(self, payload, *, logical_name):
+            calls.append((logical_name, payload))
+            return SimpleNamespace(sha256=hashlib.sha256(payload).hexdigest())
 
     class Workflow:
         def __init__(self, *args):
@@ -88,8 +88,10 @@ def test_real_recording_is_required_and_existing_rows_are_preserved(
         def settle(self, *args, **kwargs):
             return SimpleNamespace(run_id="settlement")
 
-    async def refresh(*args):
+    async def refresh(_root, output, *_args):
         calls.append("refresh")
+        (output / "raw").mkdir()
+        (output / "raw" / "observations.json").write_text("synthetic raw data")
         return tmp_path
 
     record = {
@@ -155,8 +157,55 @@ def test_real_recording_is_required_and_existing_rows_are_preserved(
     assert result["existing_records_unchanged"] is True
     assert calls[0]["IfNoneMatch"] == "*"
     assert calls[0]["Key"].endswith("2026-11-05.claim.json")
-    assert "private_archive" in calls
+    [(name, payload)] = [call for call in calls if isinstance(call, tuple)]
+    assert name == "private-scheduler-timing.json"
+    assert result["private_evidence_sha256"] == hashlib.sha256(payload).hexdigest()
+    retained = json.loads(payload)
+    assert retained["forecasts_inserted"] == forecasts
+    assert retained["pre_open_margin_seconds"] == 23400
+    assert b"synthetic raw data" not in payload
     assert json.loads((output / "registry-appended.json").read_text()) == {"forward_runs": 1}
+
+
+@pytest.mark.parametrize("fail", [False, True])
+def test_main_disposes_temporary_inputs_even_on_failure(monkeypatch, tmp_path, fail):
+    root = tmp_path / "project"
+    frozen = root / "ops" / "frozen"
+    frozen.mkdir(parents=True)
+    for filename in ("frozen-model.pt", "locked-test.json"):
+        (frozen / filename).write_bytes(b"synthetic frozen fixture")
+    event = tmp_path / "event.json"
+    event.write_text('{"inputs":{}}')
+    monkeypatch.setattr(runner, "__file__", str(root / "scripts" / "cycle.py"))
+    monkeypatch.setenv("GITHUB_EVENT_PATH", str(event))
+    monkeypatch.setenv("GITHUB_RUN_ATTEMPT", "1")
+    monkeypatch.setattr(runner, "require_forecast_release", lambda _: None)
+    monkeypatch.chdir(root)
+    monkeypatch.setattr(runner, "read_scope", lambda _: {})
+    monkeypatch.setattr(runner, "admit", lambda *args, **kwargs: datetime.now(UTC))
+    workspaces = []
+
+    def run(_root, _record, _scheduled, output):
+        workspaces.append(output)
+        (output / "raw.json").write_text("synthetic raw data")
+        if fail:
+            raise OSError("synthetic upload failure")
+        return {"status": "recorded"}
+
+    monkeypatch.setattr(runner, "run", run)
+    old_umask = os.umask(0o077)
+    try:
+        if fail:
+            with pytest.raises(OSError, match="synthetic upload failure"):
+                runner.main()
+        else:
+            assert runner.main() == 0
+            receipt = root / "reports" / "private-scheduler" / "receipt.json"
+            assert json.loads(receipt.read_bytes()) == {"status": "recorded"}
+    finally:
+        os.umask(old_umask)
+    assert len(workspaces) == 1
+    assert not workspaces[0].exists()
 
 
 def test_upload_budget_covers_all_object_methods_and_refuses_before_writes(tmp_path):

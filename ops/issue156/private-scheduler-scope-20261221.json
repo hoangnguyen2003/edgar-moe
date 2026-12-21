@@ -1,0 +1,116 @@
+{
+  "issue": 156,
+  "recorded_on": "2026-12-21",
+  "evidence_kind": "Finite private scheduler delivery and forecast timing scope",
+  "purpose": "One signed source-free delivery probe followed by three private frozen-v1 forecast-margin observations",
+  "scheduled_dates_utc": [
+    "2027-01-06",
+    "2027-01-07",
+    "2027-01-08"
+  ],
+  "cron": "17 7 * * TUE-SAT",
+  "source_scope": {
+    "fred_alfred_series": [
+      "VIXCLS",
+      "DGS10",
+      "DFF",
+      "BAA10Y"
+    ],
+    "market": "Alpaca Basic/IEX adjusted daily bars, corporate actions and asset metadata",
+    "filings": "Identified, rate-limited SEC submissions, filings and Company Facts",
+    "retained_model": "edgar-moe-frozen-v1",
+    "retained_training_dataset": "research-2026-07-31-3553e7ad78dd"
+  },
+  "bounds": {
+    "maximum_schedule_slots": 4,
+    "cpu_only": true,
+    "signed_provider_scheduled_time_required": true,
+    "new_training": false,
+    "publication_of_provider_data_or_model_outputs": false,
+    "global_source_gate_release": false,
+    "rewrite_existing_evidence": false,
+    "paid_plan_or_upgrade": false,
+    "public_trigger": false,
+    "maximum_new_storage_bytes": 4000000000,
+    "maximum_forecast_slots": 3,
+    "maximum_delivery_probe_slots": 1,
+    "maximum_actions_metadata_reads_per_delivery_check": 4,
+    "archive_refreshed_inputs": false,
+    "archive_processed_features": false,
+    "forecast_release_path": "ops/issue156/private-forecast-release.sha256"
+  },
+  "limitations": [
+    "The signed source-free delivery probe can run while forecast source use is held.",
+    "Release for this exact scope requires reviewed temporary processing, disposal, evidence retention and live target readiness.",
+    "Timing evidence is retained without archiving refreshed provider inputs or processed features. The forecast, settlement and model records are separate private outputs.",
+    "The original 07:17 UTC nominal schedule and New York filing cutoff are retained."
+  ],
+  "private_target_fingerprints": {
+    "registry": "1c04f9b0109668ccccff2c0e2751fd1caab90a75f5ce7a3248a50f035520f5bf",
+    "storage": "0453db918fd6a577d6b4251dc3070d9040ec96205f94d8e1af631d3ed7c2ebb7"
+  },
+  "bound_input_sha256": {
+    ".github/workflows/closeout-private-scheduler.yml": "4108ba1d29b0a5457d28f772e47bd6e56a5d8eb61dd248e999fb0ede5ff965da",
+    ".github/workflows/deploy-private-scheduler.yml": "0ff143115305e9428468cb8f38682e87a56133ea83316c5b95596c4050fc9f6a",
+    ".github/workflows/forward-private-scheduler.yml": "d2dacb870c432d27ef5c6378e5073e08f29c8ed46a06a90345bc145b41bf89f8",
+    "config/authenticated-free.yaml": "beaf32a8ef6b05218ab5e9d601400ea01dd6669d0ebae060fc1d002f6f6f6beb",
+    "config/default.yaml": "d0181ea0a280251367289d9bb5fb562a27dee62f05084017a5c58752af41abe6",
+    "config/forward.yaml": "6fee9ade5a98b291cc1a895b10e0213a1d98911ff446252dbe9844b3e15ac318",
+    "config/universe.research.csv": "630270ba5e17858ce9a543e7af8a7bf0e8b9edba6adb2d8d8db6fb4e5ba4e51d",
+    "ops/scheduler/manage-private-scheduler.mjs": "760f950d5530373549bbb4941d57b74803d2d8b1f95bc5556a1e1e9b742496a6",
+    "ops/scheduler/private-forward-scheduler-20261221.mjs": "9bac25dad14b5ce347f5b0fa456a4a356aa7dfed10edb4a5d84bfaa31db313ec",
+    "ops/scheduler/private-forward-scheduler-v3.mjs": "2b22298bad1f627e651a5ffce5a2eb718d3b1ac9e7ecb01696ea74292a3fe030",
+    "ops/scheduler/private-forward-scheduler.mjs": "01ca1b44f49cb053d299f564d585c6484b4a90ff93d0df1c06a5b79c99104928",
+    "ops/scheduler/upload-private-worker.mjs": "0c86509da663685b78021c1b911d30f741013cf2faa93cd8f49d678fc2ede59e",
+    "ops/scheduler/wrangler.private.toml.example": "58e5c9e8746bdaaee521095d6ce56c5c319fbf8b754648616fc58cd1f46fddd1",
+    "scripts/closeout_private_scheduler.py": "fb05a2b9f82c6eff8b211ff10368a120115859f543f4fab114af1816b953f4b3",
+    "scripts/run_private_scheduler_cycle.py": "efb3acabc6ed90a1f30222f0b4e1d2ca44ea4bb6822ff488b701d8c794e9a376",
+    "scripts/verify_private_scheduler_delivery.py": "b6cf75c721de752364e12848983063bb97bbe6abe120c127dbcf0db92d17ba68",
+    "src/edgar_moe/data/fred.py": "64e52299546edc3fccb3fa2c2ded388f7dbc449e4e1405abc2e6a72da853cb92"
+  },
+  "cached_finbert_revision": "4556d13015211d73dccd3fdd39d39232506f3e43",
+  "private_cache_seed": {
+    "key": "sha256/3c/3c85ec9a2c3821ddae7e9296722dccf855319447bd7bea82f6357313d354649b/private-scheduler-cache-seed.tar.gz",
+    "sha256": "3c85ec9a2c3821ddae7e9296722dccf855319447bd7bea82f6357313d354649b",
+    "size_bytes": 652681172,
+    "source_checkpoint_cutoff": "2026-11-03",
+    "filing_documents": 3693,
+    "purpose": "Seed existing verified filing bodies and content-keyed frozen embeddings; provider refresh and newly available filings still required"
+  },
+  "operator_plan": {
+    "instruction": "Activate for source-free delivery during source-use review. Keep forecast source use held until release for this manifest.",
+    "predecessor_scope": "ops/issue156/private-scheduler-scope-20261114.json",
+    "new_scope_id": "issue156-20261221",
+    "fresh_forecast_dates": [
+      "2027-01-06",
+      "2027-01-07",
+      "2027-01-08"
+    ],
+    "activation_deadline_utc": "2027-01-05T06:17:00Z",
+    "delivery_probe_date": "2027-01-05",
+    "change": "Wire the bounded Cloudflare timestamp adjustment and private timing-only evidentiary record into a fresh finite scope.",
+    "github_cron_unchanged": "17 7 * * 2-6",
+    "scheduled_time_utc": "07:17",
+    "source_cutoff_rule_unchanged": true,
+    "additional_provider_families": false,
+    "maximum_total_new_upload_bytes_per_cycle": 1000000000,
+    "no_publication_or_general_source_gate_release": true,
+    "forecast_release_file_content": "SHA-256 of this exact scope file followed by a newline"
+  },
+  "delivery_probe_date_utc": "2027-01-05",
+  "predecessor_scope_sha256": "43ee2f95bb9b4feb68e311957a4e70b2d0e9bb8c630317903066a64eac56024e",
+  "verified_predecessor_stop_run": 43555332838,
+  "delivery_prerequisite": {
+    "workflow": "forward-private-scheduler.yml",
+    "mode": "delivery_probe",
+    "signed_provider_time_required": true,
+    "source_credentials_allowed": false,
+    "source_requests": 0,
+    "reruns_allowed": false,
+    "artifact_prefix": "scheduler-delivery-probe",
+    "forecast_mode_must_verify_successful_probe_first": true,
+    "same_GitHub_dispatch_credential_as_forecasts": true,
+    "separate_Analytics_permission_required": false
+  },
+  "last_verified_disabled_run": 47254972910
+}
