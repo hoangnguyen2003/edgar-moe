@@ -1,3 +1,4 @@
+import asyncio
 from datetime import date
 
 import httpx
@@ -80,3 +81,36 @@ async def test_fred_client_redacts_key_from_errors() -> None:
 
     assert api_key not in str(captured.value)
     assert "<redacted>" in str(captured.value)
+
+
+async def test_fred_client_paces_concurrent_requests_pages_and_retries() -> None:
+    requests: list[tuple[str, int, float]] = []
+    loop = asyncio.get_running_loop()
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        series_id = request.url.params["series_id"]
+        offset = int(request.url.params["offset"])
+        if series_id == "PAGED" and not any(series == "PAGED" for series, _, _ in requests):
+            requests.append((series_id, offset, loop.time()))
+            return httpx.Response(503, json={"error_message": "Temporary error"})
+        requests.append((series_id, offset, loop.time()))
+        return httpx.Response(
+            200,
+            json={
+                "count": 2 if series_id == "PAGED" else 1,
+                "observations": [{"date": f"2020-01-0{offset + 1}", "value": "1.5"}],
+            },
+        )
+
+    async with FredClient("a" * 32, transport=httpx.MockTransport(handler)) as client:
+        paged, single = await asyncio.gather(
+            client.observations_as_known("PAGED", "2020-01-01", "2020-02-01", "2020-02-01"),
+            client.observations_as_known("SINGLE", "2020-01-01", "2020-02-01", "2020-02-01"),
+        )
+
+    assert len(paged) == 2
+    assert len(single) == 1
+    assert [offset for series, offset, _ in requests if series == "PAGED"] == [0, 0, 1]
+    assert len(requests) == 4
+    for previous, following in zip(requests, requests[1:], strict=False):
+        assert following[2] - previous[2] >= 0.5

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from datetime import date, timedelta
 from typing import Any
 
@@ -21,11 +22,15 @@ class FredClient:
     # 1,825-calendar-day window is safe even for a series with daily vintages.
     MAX_VINTAGE_WINDOW_DAYS = 1_825
     PAGE_LIMIT = 100_000
+    # Leave a small margin below FRED's two-request-per-second limit.
+    MINIMUM_REQUEST_INTERVAL = 0.51
 
     def __init__(self, api_key: str, transport: httpx.AsyncBaseTransport | None = None) -> None:
         if not api_key:
             raise ValueError("FRED_API_KEY is required")
         self.api_key = api_key
+        self._request_lock = asyncio.Lock()
+        self._next_request_at = 0.0
         self.client = httpx.AsyncClient(timeout=30, transport=transport)
 
     async def __aenter__(self) -> FredClient:
@@ -33,6 +38,14 @@ class FredClient:
 
     async def __aexit__(self, *_: object) -> None:
         await self.client.aclose()
+
+    async def _pace(self) -> None:
+        async with self._request_lock:
+            loop = asyncio.get_running_loop()
+            delay = self._next_request_at - loop.time()
+            if delay > 0:
+                await asyncio.sleep(delay)
+            self._next_request_at = loop.time() + self.MINIMUM_REQUEST_INTERVAL
 
     def _safe_error_detail(self, response: httpx.Response) -> str:
         try:
@@ -61,6 +74,7 @@ class FredClient:
         observations: list[dict[str, Any]] = []
         offset = 0
         while True:
+            await self._pace()
             response = await self.client.get(
                 f"{self.BASE_URL}/series/observations",
                 params={
